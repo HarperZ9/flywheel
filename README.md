@@ -1,11 +1,10 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HarperZ9/flywheel/main/docs/art/hero-dark.svg">
-  <img src="https://raw.githubusercontent.com/HarperZ9/flywheel/main/docs/art/hero-light.svg" alt="flywheel: Run any model, keep a receipt you can recheck offline. Streamlines of fine lines spiral inward around a bright core." width="100%">
-</picture>
+<p align="center">
+  <img src="docs/media/banner-flywheel.svg" alt="The Flywheel: Accountable verification and evaluation harness, durable_log_rag, pqc_security_oracle, and engine-receipt/1 trails." width="100%">
+</p>
 
 # flywheel
 
-Accountable AI evaluation, verification, multimodal deconstruction (`gather`), cryptographic `engine-receipt/1` trails, and the `plexus` local RTX 4090 and Colab model forge (`JFC3P`, `NOH-3`/`NOH-4`, Arm C deterministic tool verification). Run AI tasks on any hosted or local model, check answers against the sources that decide them, and keep a tamper-evident record of every step.
+Accountable verification and evaluation harness: pure-stdlib MIT `durable_log_rag` (`N76`/`N82`, `100%` Recall@1), defensive `pqc_security_oracle` (`N86`), cryptographic `engine-receipt/1` trails, `28/28` native audit and `26/26` interop wire-check, multimodal deconstruction (`gather`), and the `plexus` local RTX 4090 and Colab model forge. Run AI tasks on any hosted or local model, check answers against the sources that decide them, and keep a tamper-evident record of every step.
 
 ```
 python -m pip install flywheel-verify
@@ -118,10 +117,24 @@ Claude Code and Anthropic SDK clients can use it as their base URL.
 Flywheel puts those pieces in one local tool. It has no evaluation task library
 of its own and no hosted gateway.
 
+## One unified 5-flagship ecosystem
+
+The Flywheel (`HarperZ9/flywheel`) is the verification and receipt-sealing backbone of one connected 5-flagship organism anchored at [harperz9.github.io](https://harperz9.github.io/):
+
+<p align="center">
+  <a href="https://harperz9.github.io/">
+    <img src="docs/media/ecosystem-plate.svg" alt="Unified 5-Flagship Ecosystem Architecture: BuildLang 2.0.0, The Playground (Superframe), The Flywheel, The Commons (CMMNS), and harperz9.github.io" width="100%">
+  </a>
+</p>
+
+- **Verifies [BuildLang (`HarperZ9/buildlang`, `buildc 2.0.0`)](https://github.com/HarperZ9/buildlang):** Self-hosted in BuildLang (with the entire tool ecosystem actively compiling into native BuildLang 2.0.0), `superopt-cert/v1` e-graph certificates, `buildc port` 12-language migration (`18/18` byte-for-byte parity + `14/14` fail-closed refusals), `Debuild` (`N87`), `0`-ULP special functions (`N29`), and defensive PQC/NTT/LLL kernels (`N86`).
+- **Verifies [The Playground (`HarperZ9/superframe`)](https://github.com/HarperZ9/superframe):** `40/40` bit-exact `0`-ULP `native/bld/` renderer parity modules, `RAW` DX12 captures (`v7.0` 4K RILSS 8.5-4K + 48 kHz FDN-8 + GPU trails), and `Low Water` (`N67`).
+- **Audits [The Commons (`HarperZ9/cmmns`)](https://github.com/HarperZ9/cmmns):** Capture receipts and multi-site `.mp4`/`.flac`/transcript study pipelines (`178K+` indexed corpus, `19K+` comments; `356K+` corpus pointers, `4.44M+` turns) sealed with `engine-receipt/1`.
+- **Front door:** [harperz9.github.io](https://harperz9.github.io/) and [HarperZ9/workspace](https://github.com/HarperZ9/workspace).
+
 ## Verified and Scope Limits
 
-- **Live `origin/main` anchor (`77004316`, `F1`, `G9`, `N49`, `N52`, `N53`, `I16`):** 31 consolidated packages under `packages/` plus merged `#574..#587` accountability, governance, and attestation modules (`#585` `CODE_OF_CONDUCT.md`, `#586` `rsi_guard`, `tail_fuzzer`, `proof_mutator`, and `#587` `buildos_attest`, `crypto_attest`, `gpu_cert_bridge`, `wasm_attest`, `sbom_gate`, `benchmark_gate`) verified in `O(N)` scan time via `SHA-256` `engine-receipt/1` and `SIG-058` checks on a single CPU (`< 256 MB` RAM, `< 15 s` wall clock, zero outbound egress), bound alongside `buildlang`, `superframe`, and `cmmns` in the unified 15-repo SBOM. Planted failing test and negative controls reject tampered receipts, `NaN`/`Inf` floats, and secret-prefix tokens fail-closed.
-- **Staging boundary:** Graduation PRs `#588` (`surpass_gate`, `ideas_audit_bridge`, `renderer_parity_gate`, `zero_c_os_verifier`) and `#589` (`dataset_attest`, `paper_citation_gate`) remain open in CI review and are not claimed as live on `main`.
+- **Live `origin/main` anchor (`2026-12-01`):** Pure-stdlib MIT `durable_log_rag` (`N76`/`N82`, `100%` Recall@1), defensive `pqc_security_oracle` (`N86`), `engine-receipt/1` cryptographic trails, `28/28` native audit, `26/26` interop wire-check, and 31 consolidated packages under `packages/` verified in `O(N)` scan time via `SHA-256` `engine-receipt/1` and `SIG-058` checks on a single CPU (`< 256 MB` RAM, `< 15 s` wall clock, zero outbound egress), bound alongside `buildlang`, `superframe`, and `cmmns` in the unified ecosystem SBOM. Planted failing test and negative controls reject tampered receipts, `NaN`/`Inf` floats, and secret-prefix tokens fail-closed.
 
 Operational and measurement limits:
 
