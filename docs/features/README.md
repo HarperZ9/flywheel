@@ -41,8 +41,14 @@ Verification and evidence
   auditing (`harness.weight_audit`).
 - [epigenetics-economy](epigenetics-economy.md): zero-inference LoRA weight-spectrum
   forensics, oracle-gated SHA-256 checked-claim economy, and 48-byte latent handoff.
+- [pqc-security-oracle](pqc-security-oracle.md): defensive NIST FIPS 203/204/205
+  concrete-security Core-SVP floor checks and galactic crossover oracle (open math only,
+  zero live targets).
 
 Knowledge, memory, continuity
+- [durable-log-rag](durable-log-rag.md): append-only 256-token RAW-RAG hash-chained
+  durable log, auto-ontology graph, and cross-harness compaction-survival oracle
+  (100% Recall@1 vs 62.5% lossy baseline).
 - [index](index.md): workspace map, symbol graph, and verified wiki.
 - [canon](canon.md): provider-neutral memory bank and personality container.
 
