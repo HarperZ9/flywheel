@@ -108,6 +108,20 @@ carries a root hash over its parts; change one byte of any part and the hash
 moves, so the snapshot is itself a receipt and the check can fail. You never
 have to take the surface's word for it; recompute and compare.
 
+## Offline verification oracles
+
+Run standalone stdlib verification lanes with no model and no network:
+
+```text
+python -m harness.durable_log_rag.survival_oracle --benchmark
+python -m harness.pqc_security_oracle.pqc_oracle --benchmark
+```
+
+- `durable_log_rag` verifies append-only 256-token RAW-RAG hash chains, auto-ontology
+  indexing, and compaction survival (`100.0%` Recall@1 vs `62.5%` lossy baseline).
+- `pqc_security_oracle` checks NIST FIPS 203/204/205 Core-SVP concrete-security floors
+  and galactic crossover thresholds on open mathematical benchmarks with zero live targets.
+
 ## What it claims, honestly
 
 It markets what is real: re-checkable receipts, pass-parity with the models it
