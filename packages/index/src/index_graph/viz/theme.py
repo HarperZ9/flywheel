@@ -1,4 +1,4 @@
-"""Project Telos palette + font tokens, shared by every renderer."""
+"""Flywheel palette + font tokens, shared by every renderer."""
 from __future__ import annotations
 
 from dataclasses import dataclass

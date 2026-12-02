@@ -70,7 +70,7 @@ def status_payload() -> dict:
                 "1.8.3 catalog line-break fix for readable context, "
                 "1.8.2 MCP scope clarity, 1.8.1 descriptor handoff for Python context selection, 1.7.1 newline-integrity patch, readable context selection, "
                 "scholarly-graph federation, scheduled monitor with change custody, "
-                "accountable pilot evidence engine, and Project Telos operator-spine MCP parity"
+                "accountable pilot evidence engine, and Flywheel MCP parity"
             ),
             "telos_contracts": TELOS_CONTRACTS,
         },

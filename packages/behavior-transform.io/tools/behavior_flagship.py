@@ -56,7 +56,7 @@ def _sha256_prefix(rel: str) -> str:
 def _native() -> dict[str, Any]:
     return {
         "role": "io-boundary-calibration-layer",
-        "project": "Project Telos private line",
+        "project": "The Flywheel",
         "operator_commands": ["status", "doctor", "demo"],
         "host_surfaces": [
             "CLI JSON",

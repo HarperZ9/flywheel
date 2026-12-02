@@ -25,7 +25,7 @@ USAGE = (
     "usage: emet <command> [args...] [--json]\n"
     "  byte-hash core: anchor verify coherence refuse corroborate audit selftest\n"
     "  portable receipt: receipt --from-json <file|-> | check <receipt.json>\n"
-    "  rebind (experimental): rebind <naked> --manifest <m.json> [--claim <id>]\n"
+    "  rebind: rebind <naked> --manifest <m.json> [--claim <id>]\n"
     "  perception/gate: watch observe confirm gate\n"
     "  monitor:         monitor report <manifest> | monitor reanchor <manifest>\n"
     "  --json emits a machine-readable canonical envelope (SPEC s.13)."

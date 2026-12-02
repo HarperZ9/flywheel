@@ -1,4 +1,4 @@
-"""Project Telos context-envelope export helpers."""
+"""Flywheel context-envelope export helpers (wire schema project-telos.context-envelope/v1)."""
 
 from __future__ import annotations
 

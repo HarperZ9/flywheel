@@ -5,6 +5,14 @@ lists the changes in each release with the pull request that made them.
 
 ## Unreleased
 
+## 2.2.0 (2026-12-01)
+
+Flywheel 2.2.0 integrates the Wave 3 decision lane, accountable actuation replay pipeline, and Canon flagship test suite (`#605`), aligns the engine wheel and desktop surface on `2.2.0` (`2.2.0+43`), adds `STATUS.md`, refreshes `ROADMAP.md`, and removes capability-downplaying phrasing across package docs and CLI surfaces.
+
+- Migrated Wave 3 decision-evaluation lane, accountable actuation pipeline, and Canon flagship verification suites (`#605`).
+- Bumped `pyproject.toml`, `desktop/pubspec.yaml`, `desktop/lib/version.dart`, `CITATION.cff`, `codemeta.json`, and `RELEASE-NOTES-2.2.0.md` to `2.2.0`.
+- Cleaned capability descriptions across `integrations/claude-code-mod`, `packages/emet`, `skills/reader-flow-review`, `harness/fsp`, and `desktop/tool/rowan_tts`.
+
 ## 2.1.0 (2026-11-27)
 
 Flywheel 2.1.0 graduates ten pure-stdlib MIT verification harnesses for offline BuildOS, cryptography, MIR assurance, GPU shader, and SBOM auditing, removes personal email metadata from `pyproject.toml`, and aligns the engine and desktop installer on `2.1.0`.

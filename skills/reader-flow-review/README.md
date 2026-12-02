@@ -1,6 +1,6 @@
 # Reader Flow Review
 
-Version: 0.1.0. Experimental standalone skill release.
+Version: 0.1.0. Standalone reader-flow review skill.
 
 Reader Flow Review is a portable Agent Skills folder for scoped prose review. It helps an agent critique or revise a specific passage without flattening working voice, over-polishing fiction, or turning source material into unsupported certainty.
 

@@ -1,8 +1,8 @@
-"""feeds.py — normalize scraped/curated sources into a scout catalog.
+"""feeds.py: normalize scraped/curated sources into a scout catalog.
 
 The friction this converts into capability: ingesting research signal (Reddit,
 X, YouTube, articles) is manual browser work today. This module makes the LAST
-mile reusable — given a raw scrape (however it was captured), produce the
+mile reusable: given a raw scrape (however it was captured), produce the
 canonical scout-catalog shape (id/title/text/ref/theme) with dedup, provenance,
 and Telos-domain tagging, so `intake.digest` / `wiki.build` / `flywheel.spin`
 consume it directly.
@@ -18,7 +18,7 @@ import hashlib
 from dataclasses import dataclass
 
 # The operator's research surface -> Telos domains. Durable artifact: this is
-# where "which fields does Project Telos touch" is recorded and extended.
+# where "which fields does The Flywheel touch" is recorded and extended.
 DOMAIN_MAP = {
     "machinelearningnews": "ml-research", "artificial": "ml-research",
     "ArtificialInteligence": "ml-research", "accelerate": "ml-research",
@@ -109,7 +109,7 @@ def normalize_scrape(scrape: dict) -> list[dict]:
 
 def normalize_sessions(sessions: list[dict], captured: str = "") -> list[dict]:
     """Turn session records (Claude Code / OpenCode history) into scout catalog
-    rows — the second-brain ingestion the operator asked for, routed through the
+    rows: the second-brain ingestion the operator asked for, routed through the
     same scout -> intake -> wiki pipeline as web research so a session's decisions
     and outcome become verified, re-checkable corpus instead of amnesia. One row
     per session, deduped by normalized text, provenance in ref/source."""
@@ -161,7 +161,7 @@ class Coverage:
 
 
 def coverage(scrape: dict) -> Coverage:
-    """Honest breadth accounting — never silently cap. What was sampled vs the
+    """Honest breadth accounting: never silently cap. What was sampled vs the
     full operator list, so the next crawl targets the remainder."""
     sampled = list(scrape.get("sampled_subs", []) or list((scrape.get("subs") or {}).keys()))
     remaining = list(scrape.get("not_yet_swept", []))

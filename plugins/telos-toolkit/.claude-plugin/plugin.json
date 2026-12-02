@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "telos-toolkit",
-  "displayName": "Project Telos Toolkit",
+  "displayName": "Flywheel Senses Toolkit",
   "version": "0.1.0",
-  "description": "Bundles the Project Telos flagship MCP servers (crucible, gather, index, forum, learn) plus a workspace-navigation skill and slash commands so an agent knows where everything lives and how to verify it.",
+  "description": "Bundles The Flywheel MCP servers (crucible, gather, index, forum, learn) plus a workspace-navigation skill and slash commands so an agent knows where everything lives and how to verify it.",
   "author": {
     "name": "Zain Dana Harper",
     "url": "https://github.com/HarperZ9"
