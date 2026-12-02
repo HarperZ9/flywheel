@@ -55,7 +55,7 @@ def _doc_response() -> dict:
                 "code_commit": "91dfd406d", "cache_path": "prefix_tree", "reads": 2,
                 "latency_ms": {"queue": 1, "prefill": 38, "read": 22}, "gpu_seconds": 0.06,
                 "cost_usd": None,
-                "does_not_prove": "Correctness of any single decision, authorization, or "
+                "scope": "Correctness of any single decision, authorization, or "
                                   "exchangeability of future items."}}}
 
 

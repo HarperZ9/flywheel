@@ -162,7 +162,7 @@ def seal(manifest_path) -> dict:
         "split_sha256": {s: canonical_sha256(v) for s, v in by_split.items()},
         "counts": {s: {"items": len(v), "units": len({i["unit_id"] for i in v})}
                    for s, v in by_split.items()},
-        "does_not_prove": DOES_NOT_PROVE}
+        "scope": DOES_NOT_PROVE}
     write_json(target, record, exclusive="seal_exists_with_other_hash")
     return record
 
@@ -195,7 +195,7 @@ def run_arms(manifest, record, split, specs, *, deadline_ms=2000, seed=1709,
                 "family": manifest["family"], "split": split, "arm": arm,
                 "spec": spec, "backend_id": backend.backend_id,
                 "capabilities": backend.capabilities(), "rows": rows,
-                "units": units, "gate": gate, "does_not_prove": DOES_NOT_PROVE,
+                "units": units, "gate": gate, "scope": DOES_NOT_PROVE,
                 "summary": metrics.summarize(rows, units, manifest["act_on"], **gate)}
     return out
 

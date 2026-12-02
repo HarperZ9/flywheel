@@ -66,7 +66,7 @@ def new_card(meta: dict | None = None, *, act_on: list | None = None) -> dict:
         "action_class": meta.get("action_class", "reversible"), "act_on": act_on,
         "feasibility_floor": None, "calibration_input_sha256": None, "sealed_confirm": None,
         "bench_receipt_sha256": None, "status": "uncalibrated", "revoked_reason": None,
-        "valid_until": meta.get("valid_until"), "does_not_prove": DOES_NOT_PROVE}
+        "valid_until": meta.get("valid_until"), "scope": DOES_NOT_PROVE}
 
 
 def _check_reading(reading: object) -> None:

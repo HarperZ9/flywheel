@@ -57,7 +57,7 @@ def test_grant_cannot_raise_a_class_ceiling():
 
 def test_title_match_with_the_wrong_image_is_refused():
     grant = _grant({"window": NOTEPAD, "tier": "full"})
-    impostor = {"title": "Untitled - Notepad", "image": "C:/Users/x/Downloads/notepad.exe"}
+    impostor = {"title": "Untitled - Notepad", "image": "C:/Temp/Downloads/notepad.exe"}
     result = tiers.check("uia.set_value", {"window": impostor}, grant)
     assert not result.allowed and "image" in result.reason
     assert tiers.check("uia.set_value", {"window": dict(NOTEPAD)}, grant).allowed

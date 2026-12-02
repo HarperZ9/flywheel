@@ -154,5 +154,5 @@ def battery(runs: dict, act_on, *, leak: dict, max_error: float = .05,
     return {"status": "pass" if all(c["pass"] for c in checks.values()) else "void",
             "checks": checks, "max_error": max_error, "delta": delta,
             "random_control": {"status": rand["status"], "threshold": rand["threshold"]},
-            "does_not_prove": "That any arm is right; only that this harness "
+            "scope": "That any arm is right; only that this harness "
                               "separates these controls on this suite."}

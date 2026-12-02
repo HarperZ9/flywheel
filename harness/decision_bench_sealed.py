@@ -93,7 +93,7 @@ def confirm(manifest_path, arm: str, *, baselines=None, diagnostic: bool = False
         "schema": CONFIRM_SCHEMA, "status": "completed", "diagnostic": diagnostic,
         "seal_sha256": record["seal_sha256"], "arm": arm, "card": card,
         "card_sha256": canonical_sha256(card), "completed_at": bench.now(),
-        "arms": runs, "battery": sealed_battery, "does_not_prove": DOES_NOT_PROVE,
+        "arms": runs, "battery": sealed_battery, "scope": DOES_NOT_PROVE,
         "headline": {"arm": arm, "diagnostic": diagnostic,
                      "battery": sealed_battery and sealed_battery["status"],
                      "certification_units":
@@ -189,7 +189,7 @@ def report(manifest_path, *, gpu_rate=None) -> dict:
             "arms": {a: _brief(r, act_on, gpu_rate) for a, r in conf.get("arms", {}).items()}},
         "criteria": criteria(conf, manifest, None if None in open_s else sum(open_s))
         if done else None,
-        "does_not_prove": DOES_NOT_PROVE}
+        "scope": DOES_NOT_PROVE}
     body["headline"] = {"void": void, "confirm": conf and conf["status"],
                         "criteria_pass": None if not done else {
                             k: v["pass"] for k, v in body["criteria"].items()},

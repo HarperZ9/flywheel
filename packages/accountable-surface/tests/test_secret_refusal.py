@@ -69,7 +69,7 @@ BENIGN_VALUES = [
     "3f2a9c1e5b7d4f6a8c0e2b4d6f8a0c2e4b6d8f0a", "5b73a1b", "d5a7c10",
     "550e8400-e29b-41d4-a716-446655440000", "123e4567-e89b-12d3-a456-426614174000",
     "https://example.test/articles/2026/09/27/accountable-actuation?ref=home",
-    "C:/dev/projects/notes/readme.md", "/home/ada/projects/notes/README.md",
+    "/workspace/projects/notes/readme.md", "/home/ada/projects/notes/README.md",
     "The quick brown fox jumps over the lazy dog.", "Meeting moved to Thursday at 3pm.",
     "Order 1234 arrived damaged, requesting a replacement.", "Room 204", "Flight AS 1234",
     "Invoice #000123", "Qty 12", "SKU-4411-BLUE", "4 x 2 x 1 in", "42", "0", "-7", "3.14159",

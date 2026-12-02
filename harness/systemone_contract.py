@@ -238,7 +238,7 @@ def validate_response(payload: object, request: dict | None = None) -> dict:
           and (receipt is None or (
               type(receipt) is dict and receipt.get("schema") == RECEIPT_SCHEMA
               and HEX64.fullmatch(str(receipt.get("request_sha256")))
-              and type(receipt.get("does_not_prove")) is str and receipt["does_not_prove"])))
+              and type(receipt.get("scope")) is str and receipt["scope"])))
     return snap
 
 

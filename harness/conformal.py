@@ -142,4 +142,4 @@ def coverage(rows: list, qhat: float | dict) -> dict:
         covered += row["target"] in members
         sizes += len(members)
     return {"n": len(rows), "covered": covered, "coverage": covered / len(rows),
-            "mean_set_size": sizes / len(rows), "does_not_prove": DOES_NOT_PROVE}
+            "mean_set_size": sizes / len(rows), "scope": DOES_NOT_PROVE}
