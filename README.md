@@ -1,11 +1,10 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HarperZ9/flywheel/main/docs/art/hero-dark.svg">
-  <img src="https://raw.githubusercontent.com/HarperZ9/flywheel/main/docs/art/hero-light.svg" alt="flywheel: Run any model, keep a receipt you can recheck offline. Streamlines of fine lines spiral inward around a bright core." width="100%">
-</picture>
+<p align="center">
+  <img src="docs/media/banner-flywheel.png" alt="The Flywheel: Models Propose, Oracles Dispose. Local AI gateway, Daybreak MCP, durable_log_rag, and offline engine-receipt/1 verification." width="100%">
+</p>
 
 # flywheel
 
-Accountable AI evaluation, verification, multimodal deconstruction (`gather`), cryptographic `engine-receipt/1` trails, and the `plexus` local RTX 4090 and Colab model forge (`JFC3P`, `NOH-3`/`NOH-4`, Arm C deterministic tool verification). Run AI tasks on any hosted or local model, check answers against the sources that decide them, and keep a tamper-evident record of every step.
+Accountable AI evaluation, verification, multimodal deconstruction (`gather`), pure-stdlib MIT `durable_log_rag` (`100%` Recall-at-1), `pqc_security_oracle`, `N88` Daybreak MCP integration, cryptographic `engine-receipt/1` trails, and the `plexus` local RTX 4090 and Colab model forge (`JFC3P`, `NOH-3`/`NOH-4`, Arm C deterministic tool verification, backed by BuildLang 2.0.0 `GAPS=0`, `HyperSym-SDM` `2.658` BPB, and Fused GPU Ozaki-II `8.29x` FP64). Run AI tasks on any hosted or local model, check answers against the sources that decide them, and keep a tamper-evident record of every step.
 
 ```
 python -m pip install flywheel-verify
@@ -479,6 +478,19 @@ unverifiable.
 - [docs/INCIDENT-SIM-EVALUATION.md](docs/INCIDENT-SIM-EVALUATION.md): incident traces and process-audit packets (development)
 - [docs/CLIENT-AND-TOOL-ARCHITECTURE.md](docs/CLIENT-AND-TOOL-ARCHITECTURE.md): the desktop client, the engine and the companion tools
 - [desktop/README.md](desktop/README.md): desktop development and packaging
+
+## One unified 5-flagship ecosystem
+
+The Flywheel (`HarperZ9/flywheel`) is the accountable verification and gateway flagship of one connected 5-flagship organism anchored at [harperz9.github.io](https://harperz9.github.io/):
+
+<p align="center">
+  <a href="https://harperz9.github.io/">
+    <img src="docs/media/ecosystem-showcase.png" alt="Engine-rendered 5-Flagship Exhibit: BuildLang 2.0.0, The Playground (Superframe), The Flywheel, The Commons (CMMNS), and harperz9.github.io" width="100%">
+  </a>
+</p>
+
+- **Compiled by [BuildLang (`HarperZ9/buildlang`, `buildc 2.0.0`)](https://github.com/HarperZ9/buildlang):** Self-hosted (`GAPS=0`), `N88` Daybreak MCP, `N89`/`N98` `HyperSym-SDM` (`2.658` BPB), `N97` Fused GPU Ozaki-II (`8.29x` FP64), `N93`/`N95` `Debuild` (`192K funcs/s`), and `superopt-cert/v1`.
+- **Verifies [The Playground (`HarperZ9/superframe`)](https://github.com/HarperZ9/superframe) and [The Commons (`HarperZ9/cmmns`)](https://github.com/HarperZ9/cmmns):** `engine-receipt/1` trails across `40/40` `0`-ULP renderer modules, `raw-rt9` Wave 1, Wave 2 DAW, `Low Water`, and `178K+` captured study records.
 
 ## Development
 
