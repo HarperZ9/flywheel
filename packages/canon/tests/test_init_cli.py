@@ -518,6 +518,7 @@ def test_io_failure_reports_sanitized_io_error_and_cleans_temp(
 
         monkeypatch.setattr(cli_init.os, "rename", fail_publish)
     else:
+        assert cli_init._posix_supported()
         real_link = cli_init.os.link
 
         def fail_publish(src: object, dst: object, **kwargs: object) -> None:
@@ -525,6 +526,7 @@ def test_io_failure_reports_sanitized_io_error_and_cleans_temp(
                 raise OSError("leaked-secret-token")
             real_link(src, dst, **kwargs)
 
+        monkeypatch.setattr(cli_init, "_posix_supported", lambda: True)
         monkeypatch.setattr(cli_init.os, "link", fail_publish)
     code, stdout, stderr = _run(["--json", "init", "--workspace", str(workspace), "--apply"])
 

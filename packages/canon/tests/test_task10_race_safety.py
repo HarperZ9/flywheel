@@ -170,6 +170,7 @@ def test_export_out_create_race_returns_canonical_conflict_without_traceback(
 ) -> None:
     _skip_without_posix_dirfd()
     import canon.export_output as export_output
+    import canon.source_safe_read as source_safe_read
     import canon.undo_posix_core as undo_posix_core
 
     workspace = tmp_path / "work"
@@ -177,6 +178,7 @@ def test_export_out_create_race_returns_canonical_conflict_without_traceback(
     _copy_inputs(workspace)
     monkeypatch.setattr(export_output, "supported", lambda: True)
     monkeypatch.setattr(undo_posix_core, "supported", lambda: True)
+    monkeypatch.setattr(source_safe_read, "_posix_supported", lambda: True)
     _race_file_into_create(monkeypatch, root=workspace, name="canon.md", kind="divergent", expected=b"unused\n")
 
     try:

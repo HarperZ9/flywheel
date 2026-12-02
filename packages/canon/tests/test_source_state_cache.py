@@ -719,23 +719,51 @@ def test_put_does_not_follow_bundle_parent_swapped_before_temp_create(
     displaced = tmp_path / "displaced-bundles"
     outside.mkdir()
     key = _cache_key("9")
-    real_named_temp = source_state_cache.tempfile.NamedTemporaryFile
     attempted = False
+    swapped = False
 
-    def swap_before_temp(*args: object, **kwargs: object) -> object:
-        nonlocal attempted
-        directory = Path(kwargs["dir"])  # type: ignore[index]
-        if directory.name == "bundles" and not attempted:
-            attempted = True
-            _swap_dir_to_symlink(directory, outside, displaced)
-        return real_named_temp(*args, **kwargs)
+    if source_state_cache.os.name == "nt":
+        real_named_temp = source_state_cache.tempfile.NamedTemporaryFile
 
-    monkeypatch.setattr(source_state_cache.tempfile, "NamedTemporaryFile", swap_before_temp)
+        def swap_before_temp(*args: object, **kwargs: object) -> object:
+            nonlocal attempted, swapped
+            directory = Path(kwargs["dir"])  # type: ignore[index]
+            if directory.name == "bundles" and not attempted:
+                attempted = True
+                swapped = _swap_dir_to_symlink(directory, outside, displaced)
+            return real_named_temp(*args, **kwargs)
+
+        monkeypatch.setattr(source_state_cache.tempfile, "NamedTemporaryFile", swap_before_temp)
+    else:
+        assert source_state_cache._posix_supported()
+        real_open = source_state_cache.os.open
+        prefix = f".{_digest(key)}.json."
+
+        def swap_before_temp(path: object, flags: int, mode: int = 0o777, **kwargs: object) -> int:
+            nonlocal attempted, swapped
+            if (
+                kwargs.get("dir_fd") is not None
+                and isinstance(path, str)
+                and path.startswith(prefix)
+                and (flags & source_state_cache.os.O_CREAT)
+                and not attempted
+            ):
+                attempted = True
+                swapped = _swap_dir_to_symlink(root / "bundles", outside, displaced)
+            return real_open(path, flags, mode, **kwargs)
+
+        monkeypatch.setattr(source_state_cache, "_posix_supported", lambda: True)
+        monkeypatch.setattr(source_state_cache.os, "open", swap_before_temp)
 
     SourceStateCache(root).put(key, {"version": 1})
     assert attempted
     assert not (outside / f"{_digest(key)}.json").exists()
-    assert SourceStateCache(root).current() == {"version": 1}
+    if swapped:
+        assert (displaced / f"{_digest(key)}.json").exists()
+        with pytest.raises(SourceStateCacheError, match="unsafe-cache-path"):
+            SourceStateCache(root).current()
+    else:
+        assert SourceStateCache(root).current() == {"version": 1}
 
 
 def test_put_does_not_follow_cache_root_swapped_before_current_temp_create(
@@ -747,27 +775,59 @@ def test_put_does_not_follow_cache_root_swapped_before_current_temp_create(
     displaced = tmp_path / "displaced-root"
     outside.mkdir()
     key = _cache_key("a")
-    real_named_temp = source_state_cache.tempfile.NamedTemporaryFile
     attempted = False
+    swapped = False
 
-    def swap_before_current_temp(*args: object, **kwargs: object) -> object:
-        nonlocal attempted
-        directory = Path(kwargs["dir"])  # type: ignore[index]
-        if directory == root.resolve() and not attempted:
-            attempted = True
-            _swap_dir_to_symlink(directory, outside, displaced)
-        return real_named_temp(*args, **kwargs)
+    if source_state_cache.os.name == "nt":
+        real_named_temp = source_state_cache.tempfile.NamedTemporaryFile
 
-    monkeypatch.setattr(
-        source_state_cache.tempfile,
-        "NamedTemporaryFile",
-        swap_before_current_temp,
-    )
+        def swap_before_current_temp(*args: object, **kwargs: object) -> object:
+            nonlocal attempted, swapped
+            directory = Path(kwargs["dir"])  # type: ignore[index]
+            if directory == root.resolve() and not attempted:
+                attempted = True
+                swapped = _swap_dir_to_symlink(directory, outside, displaced)
+            return real_named_temp(*args, **kwargs)
+
+        monkeypatch.setattr(
+            source_state_cache.tempfile,
+            "NamedTemporaryFile",
+            swap_before_current_temp,
+        )
+    else:
+        assert source_state_cache._posix_supported()
+        real_open = source_state_cache.os.open
+
+        def swap_before_current_temp(
+            path: object,
+            flags: int,
+            mode: int = 0o777,
+            **kwargs: object,
+        ) -> int:
+            nonlocal attempted, swapped
+            if (
+                kwargs.get("dir_fd") is not None
+                and isinstance(path, str)
+                and path.startswith(".current.json.")
+                and (flags & source_state_cache.os.O_CREAT)
+                and not attempted
+            ):
+                attempted = True
+                swapped = _swap_dir_to_symlink(root.resolve(), outside, displaced)
+            return real_open(path, flags, mode, **kwargs)
+
+        monkeypatch.setattr(source_state_cache, "_posix_supported", lambda: True)
+        monkeypatch.setattr(source_state_cache.os, "open", swap_before_current_temp)
 
     SourceStateCache(root).put(key, {"version": 1})
     assert attempted
     assert not (outside / "current.json").exists()
-    assert SourceStateCache(root).current() == {"version": 1}
+    if swapped:
+        assert SourceStateCache(displaced).current() == {"version": 1}
+        with pytest.raises(SourceStateCacheError, match="unsafe-cache-path"):
+            SourceStateCache(root).current()
+    else:
+        assert SourceStateCache(root).current() == {"version": 1}
 
 
 def test_put_retries_temp_name_collision(
@@ -811,15 +871,29 @@ def test_put_does_not_advance_current_when_bundle_replace_fails(
     first = _cache_key("1")
     second = _cache_key("2")
     cache.put(first, {"version": 1})
-    second_path = (tmp_path / "cache" / "bundles" / f"{_digest(second)}.json").resolve()
-    real_replace = source_state_cache.os.replace
+    second_name = f"{_digest(second)}.json"
+    second_path = (tmp_path / "cache" / "bundles" / second_name).resolve()
 
-    def fail_bundle_replace(src: object, dst: object) -> None:
-        if Path(dst) == second_path:
-            raise OSError("synthetic bundle failure")
-        real_replace(src, dst)
+    if source_state_cache.os.name == "nt":
+        real_replace = source_state_cache.os.replace
 
-    monkeypatch.setattr(source_state_cache.os, "replace", fail_bundle_replace)
+        def fail_bundle_replace(src: object, dst: object) -> None:
+            if Path(dst) == second_path:
+                raise OSError("synthetic bundle failure")
+            real_replace(src, dst)
+
+        monkeypatch.setattr(source_state_cache.os, "replace", fail_bundle_replace)
+    else:
+        assert source_state_cache._posix_supported()
+        real_rename = source_state_cache.os.rename
+
+        def fail_bundle_rename(src: object, dst: object, **kwargs: object) -> None:
+            if dst == second_name:
+                raise OSError("synthetic bundle failure")
+            real_rename(src, dst, **kwargs)
+
+        monkeypatch.setattr(source_state_cache, "_posix_supported", lambda: True)
+        monkeypatch.setattr(source_state_cache.os, "rename", fail_bundle_rename)
 
     with pytest.raises(SourceStateCacheError, match="write-cache-entry"):
         cache.put(second, {"version": 2})
@@ -837,14 +911,27 @@ def test_put_writes_bundle_before_current_and_preserves_old_pointer_on_failure(
     second = _cache_key("4")
     cache.put(first, {"version": 1})
     current_path = (tmp_path / "cache" / "current.json").resolve()
-    real_replace = source_state_cache.os.replace
 
-    def fail_current_replace(src: object, dst: object) -> None:
-        if Path(dst) == current_path:
-            raise OSError("synthetic current failure")
-        real_replace(src, dst)
+    if source_state_cache.os.name == "nt":
+        real_replace = source_state_cache.os.replace
 
-    monkeypatch.setattr(source_state_cache.os, "replace", fail_current_replace)
+        def fail_current_replace(src: object, dst: object) -> None:
+            if Path(dst) == current_path:
+                raise OSError("synthetic current failure")
+            real_replace(src, dst)
+
+        monkeypatch.setattr(source_state_cache.os, "replace", fail_current_replace)
+    else:
+        assert source_state_cache._posix_supported()
+        real_rename = source_state_cache.os.rename
+
+        def fail_current_rename(src: object, dst: object, **kwargs: object) -> None:
+            if dst == "current.json":
+                raise OSError("synthetic current failure")
+            real_rename(src, dst, **kwargs)
+
+        monkeypatch.setattr(source_state_cache, "_posix_supported", lambda: True)
+        monkeypatch.setattr(source_state_cache.os, "rename", fail_current_rename)
 
     with pytest.raises(SourceStateCacheError, match="write-current-pointer"):
         cache.put(second, {"version": 2})

@@ -195,9 +195,10 @@ def test_posix_backend_capability_rejects_replaced_primitive(
     monkeypatch: pytest.MonkeyPatch,
     name: str,
 ) -> None:
-    monkeypatch.setattr(source_safe_read.os, name, lambda *args, **kwargs: None, raising=False)
+    with monkeypatch.context() as mp:
+        mp.setattr(source_safe_read.os, name, lambda *args, **kwargs: None, raising=False)
 
-    assert source_safe_read._posix_primitive_bound(name) is False
+        assert source_safe_read._posix_primitive_bound(name) is False
 
 
 @pytest.mark.parametrize("name", ("fstat", "pread"))
@@ -220,10 +221,11 @@ def test_posix_source_read_rejects_replaced_primitive_before_call(
         calls.append(name)
         raise OSError(f"{name} primitive was replaced")
 
-    monkeypatch.setattr(source_safe_read.os, name, forbidden)
+    with monkeypatch.context() as mp:
+        mp.setattr(source_safe_read.os, name, forbidden)
 
-    with pytest.raises(ArtifactError) as caught:
-        read_source_file("records.jsonl", workspace=workspace)
+        with pytest.raises(ArtifactError) as caught:
+            read_source_file("records.jsonl", workspace=workspace)
 
     assert caught.value.code == "unsafe_path"
     assert calls == []
