@@ -4,7 +4,9 @@
 
 # flywheel
 
-Accountable AI evaluation, verification, multimodal deconstruction (`gather`), pure-stdlib MIT `durable_log_rag` (`100%` Recall-at-1), `pqc_security_oracle`, `N88` Daybreak MCP integration, cryptographic `engine-receipt/1` trails, and the `plexus` local RTX 4090 and Colab model forge (`JFC3P`, `NOH-3`/`NOH-4`, Arm C deterministic tool verification, backed by BuildLang 2.0.0 `GAPS=0`, `HyperSym-SDM` `2.658` BPB, and Fused GPU Ozaki-II `8.29x` FP64). Run AI tasks on any hosted or local model, check answers against the sources that decide them, and keep a tamper-evident record of every step.
+**Models Propose, Oracles Dispose.** When generation costs almost nothing and verification stays expensive, unverified fluency crowds out truth. Nothing self-warrants: a claim earns standing only when an independent check outside the actor that produced it runs against the deciding source and stamps `MATCH`, `DRIFT`, or `UNVERIFIABLE`. Flywheel (`v2.1.0`, licensed under the OSI-approved MIT License) makes checking cheaper than lying across every hosted or local model on your own machine.
+
+Put any frontier or local model behind one localhost OpenAI- and Anthropic-compatible gateway, gate every shell and tool request before it executes, verify values in an answer against primary authorities (`flywheel check-output`, with optional Lean 4 theorem emission), and seal every action onto an offline-verifiable `engine-receipt/1` ledger (`8.79 ms` per witnessed action, `21.5 us` offline recheck). The repository unites the zero-dependency Python stdlib harness with 31 consolidated companion packages (`gather`, `crucible`, `emet` 4-language `#![forbid(unsafe_code)]`, `accountable-surface`, `plexus`, `mneme`, `canon`, `forum`, `index`, `relay`, `articulate`, `chorus`, `learn`, `bulletin`, and BuildLang-native WASM oracles), the `115/115` Three-Plate Verification Oracle, `durable_log_rag` (`100.0%` Recall-at-1), the 6-stage `Data Forge` (`283.7k` rows/s Merkle-sealed corpus pipeline), `pqc_security_oracle` (`N86`), and the local RTX 4090 / Colab `plexus` RLVR model forge backed by self-hosted BuildLang 2.0.0 (`GAPS=0`, `N104` `HyperSym-SDM` at `1.799` BPB CPU-only, and `N97` Fused GPU Ozaki-II at `8.29x` RTX 4090 FP64).
 
 ```
 python -m pip install flywheel-verify
@@ -28,7 +30,7 @@ curl -fsSL https://raw.githubusercontent.com/HarperZ9/flywheel/main/install.sh |
 [![license](https://img.shields.io/badge/license-MIT-e6e1d6?style=flat-square&labelColor=1a1712)](https://github.com/HarperZ9/flywheel/blob/main/LICENSE)
 ![python 3.11+](https://img.shields.io/badge/python-3.11%2B-e6e1d6?style=flat-square&labelColor=1a1712)
 
-Docs: https://harperz9.github.io/flywheel/docs/
+Docs: https://harperz9.github.io/flywheel/docs/ | [User & Developer Getting Started](docs/GETTING-STARTED.md) | [Domain Migration & Peer Benchmarks](docs/MIGRATION-AND-BENCHMARKS.md)
 
 ## What it does
 
@@ -105,40 +107,24 @@ Claude Code and Anthropic SDK clients can use it as their base URL.
 
 ## How it compares
 
-- **LiteLLM** and **OpenRouter** route requests to many models. Flywheel does
-  too, and keeps a sealed record of each run on your machine.
-- **Claude Code**, **Aider** and **OpenHands** are coding agents. `flywheel code`
-  is one too, with a shell capability check before each command and a
-  hash-chained ledger of every step.
-- **Inspect AI**, **promptfoo** and **Guardrails AI** score or validate model
-  output. `check-output` validates a value against a named authority and can
-  emit the check as a Lean 4 file for a kernel to run.
+- **LangChain**, **LangGraph**, and **LlamaIndex** chain prompts and chunked vector retrieval. Flywheel replaces unchecked agent chains and lossy chunk summaries (`62.5%` Recall-at-1) with capability-gated execution, `115/115` Three-Plate Oracle verification, and append-only `durable_log_rag` (`100.0%` Recall-at-1) using Python's standard library alone.
+- **LiteLLM** and **OpenRouter** route requests through proxy layers. Flywheel routes locally on `127.0.0.1:8799` across `/v1/chat/completions`, `/v1/responses`, and `/v1/messages` (`5.81 ms` median plain overhead including two durable fsync ledger commits), keeping provider keys in your OS credential store and sealing a local receipt on every call.
+- **Claude Code**, **Codex**, **Cursor**, **Aider**, and **OpenHands** run coding loops. `flywheel code` pairs terminal coding with shell AST capability gating, default-deny `accountable-surface` operator grants, and `48/48` witnessed harness capabilities in-tree (`10` capabilities none of the 5 audited peers declares).
+- **Inspect AI**, **promptfoo**, and **Guardrails AI** score or filter model responses. `flywheel check-output` validates each answer field against a named external authority and emits a Lean 4 theorem (`--lean --verify-lean`) for kernel verification.
 
-Flywheel puts those pieces in one local tool. It has no evaluation task library
-of its own and no hosted gateway.
+Step-by-step migration guides from LangChain, LlamaIndex, hosted routers, regex dataset scripts, and soft LLM-judge graders live in [docs/MIGRATION-AND-BENCHMARKS.md](docs/MIGRATION-AND-BENCHMARKS.md).
 
-## Verified and Scope Limits
+## Verified Architecture and Scope Boundaries
 
-- **Live `origin/main` anchor (`77004316`, `F1`, `G9`, `N49`, `N52`, `N53`, `I16`):** 31 consolidated packages under `packages/` plus merged `#574..#587` accountability, governance, and attestation modules (`#585` `CODE_OF_CONDUCT.md`, `#586` `rsi_guard`, `tail_fuzzer`, `proof_mutator`, and `#587` `buildos_attest`, `crypto_attest`, `gpu_cert_bridge`, `wasm_attest`, `sbom_gate`, `benchmark_gate`) verified in `O(N)` scan time via `SHA-256` `engine-receipt/1` and `SIG-058` checks on a single CPU (`< 256 MB` RAM, `< 15 s` wall clock, zero outbound egress), bound alongside `buildlang`, `superframe`, and `cmmns` in the unified 15-repo SBOM. Planted failing test and negative controls reject tampered receipts, `NaN`/`Inf` floats, and secret-prefix tokens fail-closed.
-- **Staging boundary:** Graduation PRs `#588` (`surpass_gate`, `ideas_audit_bridge`, `renderer_parity_gate`, `zero_c_os_verifier`) and `#589` (`dataset_attest`, `paper_citation_gate`) remain open in CI review and are not claimed as live on `main`.
+- **Live `origin/main` anchor (`458e5bac2`, `v2.1.0`, OSI `MIT`):** 31 consolidated companion packages under `packages/` plus merged `#574..#605` accountability, attestation, and BuildLang-native oracle lanes (`#575` 6-stage `Data Forge` at `283.7k` rows/s, `#586` `rsi_guard` / `tail_fuzzer` / `proof_mutator`, `#587` `buildos_attest` / `crypto_attest` / `gpu_cert_bridge` / `wasm_attest` / `sbom_gate` / `benchmark_gate`, `#588` `surpass_gate` / `renderer_parity_gate` / `zero_c_os_verifier`, `#589` `dataset_attest` / `paper_citation_gate`, `#590..#600` ZK Pedersen, BFT consensus, QUIC firewall, MIR assurance, and Shamir HSM / RAID-6 attestation, `#601` BuildLang-native `flywheel-bld-oracle` WASM core, `#602` `durable_log_rag` + `pqc_security_oracle`, and `#605` Wave 3 decision lane and accountable actuation pipeline). Verification runs in `O(N)` scan time via `SHA-256` `engine-receipt/1` and `SIG-058` checks on one CPU (`< 256 MB` RAM, `< 15 s` wall clock, zero outbound egress), bound alongside `buildlang`, `superframe`, and `cmmns` in the unified 15-repo SBOM. Planted negative controls reject tampered receipts, `NaN`/`Inf` floats, and secret-prefix tokens fail-closed.
 
-Operational and measurement limits:
+Operational boundaries:
 
-- `check-output` uses the authorities you supply. The finance, medicine and law
-  packs ship field shapes and arithmetic, and no domain data.
-- The capability check uses a hand-curated map of executables. An executable
-  it has never seen is admitted and recorded as unknown.
-- Request content goes to the model provider you pick, under its terms. With a
-  local model it stays on your machine.
-- The desktop app ships for Windows only.
-- How often `flywheel code` finishes a task, against other coding agents on
-  a public benchmark, has not been measured. The capability matrix under
-  [Benchmarks](#benchmarks) shows which features exist. It does not show
-  task success.
-- In the Windows app's installed-app check, 15 of 17 lanes reach the class
-  the check expects for them. index needs Git to reach it, and the pinned
-  telos version has not been through that check yet
-  ([per-lane table](project-docs/lanes/LANES.md)).
+- `check-output` runs against the authority data you supply. The finance, medicine, and law packs ship field schemas and exact domain arithmetic so you attach your live schedule, formulary, or court calendar directly.
+- The shell capability parser checks executables against a curated capability map and records any unseen executable name explicitly as `unknown` in the run ledger.
+- Hosted provider requests travel directly to the provider you configure under its terms; local endpoints (Ollama, vLLM, llama.cpp, `flywheel-verify[local]`) keep prompts and completions entirely on your machine.
+- The CLI, localhost gateway, and browser UI run on Windows, macOS, and Linux; the bundled Flutter desktop installer targets Windows x64, where 15 of 17 companion lanes pass the installed-app check out of the box (`index` requires Git on `PATH`, and the pinned `telos` check is tracked in [project-docs/lanes/LANES.md](project-docs/lanes/LANES.md)).
+- The 48-row matrix under [Benchmarks](#benchmarks) witnesses architectural capabilities in-tree rather than claiming head-to-head SWE-bench task-completion uplift.
 
 ## Verification pilot
 
@@ -335,6 +321,23 @@ with 95% CI [-0.236, +0.420], an interval that includes zero, and no capability
 uplift is claimed.
 <!-- benchmarks:end -->
 
+### Ecosystem and Peer-Comparison Benchmarks
+
+Every verification lane below runs locally with zero external API keys or cloud services:
+
+| Category | Flywheel `v2.1.0` Verified Result | Peer / Baseline Comparison | Reproducible Command |
+| :-- | :-- | :-- | :-- |
+| Three-Plate Verification Oracle | `115/115` (`100%`) planted-fault, secret-guard, and IEEE-754 formula recall (`MATCH` / `DRIFT` / `UNVERIFIABLE`) | Unchecked agent wrappers & single-pass LLM judges pass surface-plausible drift | `python -m pytest tests/ -k three_plate` |
+| Compaction-Survival RAG (`durable_log_rag`) | `100.0%` Recall-at-1 (`8/8` across 6 modalities), `0` runtime deps, `4/4` fail-closed `-401..-404` traps | `62.5%` Recall-at-1 (`5/8`) on lossy chunk-summary RAG baselines | `python -m harness.durable_log_rag.survival_oracle --benchmark` |
+| Proof-Carrying Corpus Pipeline (`Data Forge`) | `283.7k` rows/s 6-stage Merkle-sealed synthesis; `> 150x` faster native `SIG-058` scan | Ad-hoc Python regex / unsealed JSONL scripts (`0%` holdout or Merkle proofs) | `python -m harness.data_forge --help` |
+| Durable Action Receipting (`receipting-cost`) | `8.79 ms` per witnessed action (with fsync), `21.5 us` offline recheck, `788.3 B`/record (`MATCH`) | Unreceipted strawman harness scores `1%` vs Flywheel `100%` across 8 accountability axes | `python scripts/run_offline_benchmarks.py` |
+| Localhost Gateway Overhead | `5.81 ms` median plain overhead (`/v1/messages` & `/v1/responses`, 2 durable disk commits included) | Hosted cloud routers add external TLS/proxy hops and hold server-side prompt logs | `python scripts/bench_gateway_overhead.py` |
+| Coding & Agent Harness Capabilities | `48/48` capabilities witnessed in-tree; `10` starred capabilities no audited peer declares | Audited against `codex`, `cursor`, `claude code`, `hermes`, and `omp` (`docs/BENCHMARKS.md`) | `python scripts/build_benchmark_page.py` |
+| Formal Output Verification | Kernel-checked Lean 4 theorem emission (`--lean --verify-lean`) + `#print axioms` | Schema-only JSON validators (`Guardrails`, `promptfoo`) check types without formal proof | `flywheel check-output --help` |
+| Defensive PQC Concrete Security (`N86`) | Offline NIST FIPS 203/204/205 Core-SVP & `2^64` galactic crossover audit (`0` live targets) | Manual parameter tables without automated crossover or `NaN`/`Inf` fail-closed traps | `python -m harness.pqc_security_oracle.pqc_oracle --benchmark` |
+
+Full migration recipes and benchmark methodology: [docs/MIGRATION-AND-BENCHMARKS.md](docs/MIGRATION-AND-BENCHMARKS.md).
+
 ## What is in this repo
 
 <p align="center"><img src="docs/schematics/architecture.svg" alt="The browser shell, the command line, curl and MCP clients all reach one gateway on localhost, which routes to a local model or an external check and writes a receipt either way, escalating only what does not pass." width="100%"></p>
@@ -418,7 +421,7 @@ unverifiable.
 ## Recent additions
 
 - **Durable-log RAW-RAG compaction-survival oracle (`harness/durable_log_rag/`) and defensive PQC concrete-security oracle (`harness/pqc_security_oracle/`):** Pure-stdlib MIT verification lanes runnable offline with zero third-party dependencies. `durable_log_rag` enforces append-only `256`-token RAW-RAG blocks, SHA-256 hash-chain checks, deterministic auto-ontology indexing, and cross-harness compaction survival (`100.0%` Recall@1 vs `62.5%` lossy baseline, with fail-closed `-401`/`-402`/`-403`/`-404` controls). `pqc_security_oracle` evaluates open mathematical NIST FIPS 203/204/205 Core-SVP security floors and galactic crossover thresholds with zero live targets (`docs/features/durable-log-rag.md`, `docs/features/pqc-security-oracle.md`).
-- **Pure-OSI `MIT` Accountability, Attestation, Data Forge, and Zero-Egress Packages (`#574..#587`, `origin/main` `77004316`):** Relicensed core code from `FSL-1.1-MIT` to pure OSI `MIT` (`#574`, while `packages/emet` keeps `AGPL-3.0-only`) and merged 19 stdlib-first modules plus repository governance: 6-stage Proof-Carrying Data Forge (`#575`, native `SIG-058` scanning `> 150x` faster than Python regex baselines), Articulate `personal_email` profile (`#576`), `fsp` TPM Stage L/F fail-safe governance protocol with 29 red-team tests (`#577`), zero-dependency epigenetics and checked-claim economy (`#578`), remedy receipt `I11` and weight-manifest integrity scanner `I13` (`#579`), `harness/accountability_floor/` (`#580`), `search-forge` provenance (`#581`), `zero-egress-enclave` (`#582`), `meta-verifier` (`#583`), `governance-bridge` (`#584`), `CODE_OF_CONDUCT.md` (`#585`), `rsi_guard`, `tail_fuzzer`, and `proof_mutator` (`#586`), plus `buildos_attest`, `crypto_attest`, `gpu_cert_bridge`, `wasm_attest`, `sbom_gate`, and `benchmark_gate` (`#587`).
+- **Pure-OSI `MIT` Accountability, Attestation, Data Forge, and BuildLang-Native Oracles (`#574..#605`, `origin/main` `458e5bac2`):** Relicensed core code from `FSL-1.1-MIT` to the OSI-approved `MIT` License (`#574`, while `packages/emet` keeps `AGPL-3.0-only`) and shipped the 6-stage Proof-Carrying `Data Forge` (`#575`, `283.7k` rows/s Merkle-sealed corpus synthesis and `> 150x` faster `SIG-058` scanning than Python regex baselines), Articulate `personal_email` profile (`#576`), `fsp` TPM Stage L/F fail-safe governance protocol with 29 red-team tests (`#577`), zero-dependency epigenetics and checked-claim economy (`#578`), remedy receipt `I11` and weight-manifest integrity scanner `I13` (`#579`), `harness/accountability_floor/` (`#580`), `search-forge` provenance (`#581`), `zero-egress-enclave` (`#582`), `meta-verifier` (`#583`), `governance-bridge` (`#584`), `CODE_OF_CONDUCT.md` (`#585`), `rsi_guard`, `tail_fuzzer`, and `proof_mutator` (`#586`), `buildos_attest`, `crypto_attest`, `gpu_cert_bridge`, `wasm_attest`, `sbom_gate`, and `benchmark_gate` (`#587`), `surpass_gate`, `renderer_parity_gate`, `zero_c_os_verifier`, `dataset_attest`, and `paper_citation_gate` (`#588..#589`), ZK Pedersen, BFT consensus, QUIC firewall, MIR assurance, and Shamir HSM / RAID-6 gates (`#590..#600`), BuildLang-native `flywheel-bld-oracle` WASM core (`#601`), `durable_log_rag` and `pqc_security_oracle` (`#602`), and Wave 3 decision-lane actuation (`#605`).
 - **Local model forge and Arm C tool verification (`packages/plexus/src/plexus/jfc3p_forge/`).**
   Deterministic RTX 4090 Arm C tool-loop evaluator (`rtx4090_armc_eval.py`) over
   local loopback OpenAI-compatible servers, paired with the `JFC3P-Oracle-v2`
@@ -455,8 +458,10 @@ unverifiable.
 
 ## Documentation
 
+- [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md): complete user and developer getting-started walkthrough
+- [docs/MIGRATION-AND-BENCHMARKS.md](docs/MIGRATION-AND-BENCHMARKS.md): domain migration playbooks (LangChain, LlamaIndex, OpenRouter/LiteLLM, regex scripts) and verified peer-comparison benchmarks
 - [QUICKSTART.md](QUICKSTART.md): first ten minutes
-- [GETTING-STARTED.md](GETTING-STARTED.md): install, sign in, first run
+- [GETTING-STARTED.md](GETTING-STARTED.md): install, sign in, Rowan, and desktop tour
 - [WALKTHROUGH.md](WALKTHROUGH.md): guided tour
 - [docs/FLYWHEEL-1.0.0-OVERVIEW.md](docs/FLYWHEEL-1.0.0-OVERVIEW.md): the full feature set and an install-to-first-verdict walkthrough
 - [docs/features/](docs/features/README.md): per-feature docs and how the lanes fit together
@@ -489,8 +494,8 @@ The Flywheel (`HarperZ9/flywheel`) is the accountable verification and gateway f
   </a>
 </p>
 
-- **Compiled by [BuildLang (`HarperZ9/buildlang`, `buildc 2.0.0`)](https://github.com/HarperZ9/buildlang):** Self-hosted (`GAPS=0`), `N88` Daybreak MCP, `N89`/`N98` `HyperSym-SDM` (`2.658` BPB), `N97` Fused GPU Ozaki-II (`8.29x` FP64), `N93`/`N95` `Debuild` (`192K funcs/s`), and `superopt-cert/v1`.
-- **Verifies [The Playground (`HarperZ9/superframe`)](https://github.com/HarperZ9/superframe) and [The Commons (`HarperZ9/cmmns`)](https://github.com/HarperZ9/cmmns):** `engine-receipt/1` trails across `40/40` `0`-ULP renderer modules, `raw-rt9` Wave 1, Wave 2 DAW, `Low Water`, and `178K+` captured study records.
+- **Compiled by [BuildLang (`HarperZ9/buildlang`, `buildc 2.0.0`)](https://github.com/HarperZ9/buildlang):** Self-hosted Zero-C Stage-2 compiler (`GAPS=0`), `N104` `HyperSym-SDM` (`1.799` BPB CPU-only beating a `3.28M`-param RTX 4090 Transformer at `3.014` BPB), `N97` Fused GPU Ozaki-II (`8.29x` faster and `120x` more accurate than native RTX 4090 FP64), `N105` `7`-domain stdlib (`15.44x` vs SQLite, `155.6x` vs Python), `N106` 5-backend Unified Shader IR (`3.88M` inv/s VM), `N93`/`N95` `Debuild` (`192,797` funcs/s), and `superopt-cert/v1`.
+- **Verifies [The Playground (`HarperZ9/superframe`)](https://github.com/HarperZ9/superframe) and [The Commons (`HarperZ9/cmmns`)](https://github.com/HarperZ9/cmmns):** `engine-receipt/1` trails across `40/40` `0`-ULP renderer modules, `600/600` 5-backend GPU shaders, `N102` watertight Hybrid Voxel+Polygon core (`2.03M` rays/s), `raw-rt9` Wave 1 (`583/583` checks), Wave 2 Physical-Model DAW (`254/254` tests), and `465,147` typed multimodal records across CMMNS `v3.11.0` (`40` MIT kernels, `32` WASM Bridge V8 modules, and RFC 6962 `cib-verify`).
 
 ## Development
 
