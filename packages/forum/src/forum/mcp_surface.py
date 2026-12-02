@@ -312,12 +312,12 @@ _TOOL_SPECS = [
     },
     {
         "name": "forum.status",
-        "description": "Return Forum's Project Telos operator-spine status as a flagship action envelope.",
+        "description": "Return Forum's Flywheel status as a flagship action envelope.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
         "name": "forum.doctor",
-        "description": "Check Forum's Project Telos operator-spine readiness as a flagship action envelope.",
+        "description": "Check Forum's Flywheel readiness as a flagship action envelope.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {

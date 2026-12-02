@@ -815,16 +815,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"forum {__version__}")
     sub = parser.add_subparsers(dest="command")
 
-    status = sub.add_parser("status", help="emit Forum's Project Telos operator-spine status")
-    status.add_argument("--json", action="store_true", help="emit a Project Telos action envelope")
+    status = sub.add_parser("status", help="emit Forum's Flywheel status envelope")
+    status.add_argument("--json", action="store_true", help="emit a Flywheel action envelope")
     status.set_defaults(func=cmd_status)
 
-    doctor = sub.add_parser("doctor", help="check Forum's operator-spine readiness")
-    doctor.add_argument("--json", action="store_true", help="emit a Project Telos action envelope")
+    doctor = sub.add_parser("doctor", help="check Forum's Flywheel readiness")
+    doctor.add_argument("--json", action="store_true", help="emit a Flywheel action envelope")
     doctor.set_defaults(func=cmd_doctor)
 
-    demo = sub.add_parser("demo", help="show Forum's operator-spine demo command")
-    demo.add_argument("--json", action="store_true", help="emit a Project Telos action envelope")
+    demo = sub.add_parser("demo", help="show Forum's Flywheel demo command")
+    demo.add_argument("--json", action="store_true", help="emit a Flywheel action envelope")
     demo.set_defaults(func=cmd_demo)
 
 
@@ -864,7 +864,7 @@ def build_parser() -> argparse.ArgumentParser:
     ft = sub.add_parser(
         "import-trace",
         help="fold an external agent trace (LangSmith/OTel/AgentOps/generic JSON) "
-             "into a verifiable, replayable ledger — a flight recorder that "
+             "into a verifiable, replayable ledger: a flight recorder that "
              "refutes its own tampering")
     ft.add_argument("trace", help="path to a JSON trace (list of events), or - for stdin")
     ft.add_argument("--format", choices=["langsmith", "otel", "agentops", "generic"],
@@ -873,7 +873,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     grade = sub.add_parser(
         "grade",
-        help="grade a run's ledger — an outcome signal that CAN fail and counts "
+        help="grade a run's ledger: an outcome signal that CAN fail and counts "
              "only independent checks (a producer cannot grade itself)")
     grade.add_argument("ledger", help="path to a persisted ledger directory")
     grade.add_argument("--min-checks", type=int, default=2)
@@ -908,7 +908,7 @@ def build_parser() -> argparse.ArgumentParser:
     submit.add_argument("--delivery-profile", default=None, help="delivery profile to witness: operator, engineer, researcher, executive")
     submit.add_argument("--checkpoint-each-wave", action="store_true", help="witness a checkpoint after each execution wave")
     submit.add_argument("--judge-intent", action="store_true", help="when the lexical intent floor flags drift, escalate to a model intent-judge (uses the run's executor, counts against the budget)")
-    submit.add_argument("--json", action="store_true", help="emit answer, checkpoint, and Project Telos action receipt as JSON")
+    submit.add_argument("--json", action="store_true", help="emit answer, checkpoint, and Flywheel action receipt as JSON")
     _add_ledger(submit)
     _add_executor(submit)
     submit.set_defaults(func=_cmd_submit)
