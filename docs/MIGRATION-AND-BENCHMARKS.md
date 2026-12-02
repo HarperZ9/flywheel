@@ -1,7 +1,7 @@
 <!-- writing-profile: readme -->
 # Domain Migration Guide and Peer-Comparison Benchmarks
 
-Flywheel (`v2.1.0`, OSI-approved MIT License) replaces unverified agent chains, lossy RAG chunkers, cloud proxy routers, and soft LLM-judge wrappers with local capability gates, primary-source authority checks, deterministic BuildLang and Rust byte witnesses, and offline-verifiable `engine-receipt/1` trails.
+Flywheel (`v2.2.0`, OSI-approved MIT License, `33` standalone packages) replaces unverified agent chains, lossy RAG chunkers, cloud proxy routers, and soft LLM-judge wrappers with local capability gates, primary-source authority checks, deterministic BuildLang and Rust byte witnesses, and offline-verifiable `engine-receipt/1` trails.
 
 This guide provides five step-by-step domain migration playbooks followed by the full peer-comparison benchmark tables and their reproducible commands.
 
@@ -9,11 +9,11 @@ This guide provides five step-by-step domain migration playbooks followed by the
 
 ## Part 1: Step-by-Step Domain Migration Playbooks
 
-### 1. From LangChain / LangGraph / Unverified Agent Wrappers to `Flywheel 2.1+`
+### 1. From LangChain, LangGraph, and Unverified Agent Wrappers to `Flywheel v2.2.0`
 
-**What changes:** Typical agent wrappers pass tool schemas directly to a chat model, execute shell or HTTP calls without AST inspection, and rely on prompt instructions for safety. Flywheel separates proposal from disposal: `accountable-surface` gates every action default-deny (`ALLOW | DENY | NEEDS_HUMAN`), the shell AST capability parser inspects commands before execution, `Three-Plate Oracle` traps `sorry`/`admit`/`assert True`/secret leaks (`115/115` recall), and every step seals to an `engine-receipt/1` hash chain.
+**What changes:** Typical agent wrappers pass tool schemas directly to a chat model, execute shell or HTTP calls without AST inspection, and rely on prompt instructions for safety. Flywheel separates proposal from disposal: `accountable-surface` gates every action default-deny (`ALLOW`, `DENY`, or `NEEDS_HUMAN`), the shell AST capability parser inspects commands before execution, `Three-Plate Oracle` traps `sorry`, `admit`, `assert True`, and secret leaks (`115/115` recall), and every step seals to an `engine-receipt/1` hash chain.
 
-| Legacy Pattern (LangChain / Custom Wrapper) | Flywheel `v2.1.0` Equivalent | Verification Gain |
+| Legacy Pattern (LangChain or Custom Wrapper) | Flywheel `v2.2.0` Equivalent | Verification Gain |
 | :-- | :-- | :-- |
 | `AgentExecutor` / `create_react_agent` with raw `subprocess` | `flywheel code` or `packages/relay` + shell AST capability gate | Quoted strings pass; command substitutions and unapproved egress block with structured reason returned to model |
 | Prompt-only "double check your math" self-critique | `flywheel check-output --contract <file> --lean <file> --verify-lean` | Independent authority lookup + optional Lean 4 kernel theorem (`HOLD` on mismatch, exit `1` or `3`) |
@@ -33,7 +33,7 @@ This guide provides five step-by-step domain migration playbooks followed by the
 
 **What changes:** Sliding-window chunkers and LLM conversation compactors rewrite source text into lossy summaries, erasing exact commit hashes, error codes, legal citations, and rare identifiers (`62.5%` Recall-at-1 on compaction survival). `harness/durable_log_rag` (`N76`/`N82`) stores append-only `256`-token RAW-RAG blocks sealed in a SHA-256 hash chain with deterministic entity, rare-identifier, and goal-graph indexing (`100.0%` Recall-at-1 across `8/8` multimodal items, `0` external runtime dependencies).
 
-| Legacy RAG Component | Flywheel `v2.1.0` Component | Verification Gain |
+| Legacy RAG Component | Flywheel `v2.2.0` Component | Verification Gain |
 | :-- | :-- | :-- |
 | External vector DB container + embedding API key | `harness/durable_log_rag` + `packages/mneme` (pure Python stdlib, MIT) | `100.0%` Recall-at-1 on exact identifiers after context compaction; zero network egress |
 | Unverified PDF/audio/video scrapers | `packages/gather` (`gather/deconstruct/`) | Deterministic local extraction of audio stems, LUFS, spectral metrics, video contact frames, and SHA-256 provenance |
@@ -126,16 +126,16 @@ python scripts/run_offline_benchmarks.py
 
 ### 2. Cross-Category Speed, Recall, and Capability Comparison
 
-| Benchmark / Domain | Flywheel `v2.1.0` + BuildLang `2.0.0` Stack | Competitor / Baseline | Speedup or Accuracy Margin |
+| Benchmark Domain | Flywheel `v2.2.0` and BuildLang `v2.1.0` Stack | Competitor Baseline | Speedup or Accuracy Margin |
 | :-- | :-- | :-- | :-- |
 | **Compaction-Survival Memory** (`durable_log_rag`) | `100.0%` Recall-at-1 (`8/8` across 6 modalities), `0` deps | Lossy LLM-summary RAG (`62.5%` Recall-at-1, `5/8`) | **`+37.5` pp Recall-at-1** + `4/4` tamper traps |
-| **Corpus Privacy & Secret Scan** (`Data Forge` `SIG-058`) | `283.7k` rows/s 6-stage Merkle-sealed pipeline | Multi-pass Python regex corpus scrubbers | **`> 150x` faster scan** + RFC Merkle proof |
-| **Three-Plate Verification Oracle** (`three_plate_oracle.py`) | `115/115` (`100%`) fault, secret-prefix, & formula recall | Single-pass LLM-as-a-judge / unchecked agent wrappers | **`100%` deterministic catch** on planted traps |
+| **Corpus Privacy and Secret Scan** (`Data Forge` `SIG-058`) | `283.7k` rows/s 6-stage Merkle-sealed pipeline | Multi-pass Python regex corpus scrubbers | **`> 150x` faster scan** + RFC Merkle proof |
+| **Three-Plate Verification Oracle** (`three_plate_oracle.py`) | `115/115` (`100%`) fault, secret-prefix, and formula recall | Single-pass LLM-as-a-judge and unchecked agent wrappers | **`100%` deterministic catch** on planted traps |
 | **Offline Receipt Recheck** (`receipting-cost`) | `21.5 us` per record (`~46,500` records/s, stdlib Python) | Full container replay or cloud trace query | **Sub-25 microsecond** zero-network verification |
-| **Local Gateway Overhead** (`bench_gateway_overhead.py`) | `5.81 ms` median plain (`/v1/messages` & `/v1/responses`, 2 fsyncs) | Hosted cloud routers (OpenRouter / remote proxy hops) | **Zero external network hops**; keys stay in OS store |
+| **Local Gateway Overhead** (`bench_gateway_overhead.py`) | `5.81 ms` median plain (`/v1/messages` and `/v1/responses`, 2 fsyncs) | Hosted cloud routers (OpenRouter and remote proxy hops) | **Zero external network hops**; keys stay in OS store |
 | **Agent Harness Audit** (`docs/BENCHMARKS.md`) | `48/48` capabilities witnessed in-repo (`0` absent) | `codex`, `cursor`, `claude code`, `hermes`, `omp` | **`10` starred capabilities** no audited peer declares |
-| **Rust Byte-Witness Core** (`packages/emet`) | `#![forbid(unsafe_code)]` Rust + 4-language verifiers | Unchecked prompt-context string concatenation | **Cryptographic byte-identity** from source to prompt |
-| **Backed Compiler & Numeric Spine** (`BuildLang 2.0.0`) | `N104` `HyperSym-SDM` `1.799` BPB CPU-only (`45.2s`, `0 MB` VRAM); `N97` Ozaki-II `8.29x` RTX 4090 FP64; `N105` `BuildDB` `15.44x` vs SQLite | `3.28M`-param RTX 4090 Transformer (`3.014` BPB); native CUDA FP64; SQLite / Python (`155.6x` slower) | **`1.215` BPB better on CPU**, **`8.29x` GPU FP64**, **`15.44x-155.6x` stdlib** |
+| **Rust Byte-Witness Core** (`packages/emet`) | `#![forbid(unsafe_code)]` Rust plus 4-language verifiers | Unchecked prompt-context string concatenation | **Cryptographic byte-identity** from source to prompt |
+| **Backed Compiler and Numeric Spine** (`BuildLang v2.1.0`) | `N98` and `N104` `HyperSym-SDM` `1.799` BPB CPU-only (`45.2s`, `0 MB` VRAM); `N97` Ozaki-II `8.29x` RTX 4090 FP64; `N105` `BuildDB` `15.44x` vs SQLite | `3.28M`-param RTX 4090 Transformer (`3.014` BPB); native CUDA FP64; SQLite and Python (`155.6x` slower) | **`1.215` BPB better on CPU**, **`8.29x` GPU FP64**, **`15.44x-155.6x` stdlib** |
 
 ---
 

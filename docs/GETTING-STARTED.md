@@ -1,7 +1,7 @@
 <!-- writing-profile: readme -->
 # Getting Started with Flywheel (Users and Developers)
 
-**Models Propose, Oracles Dispose.** Flywheel (`v2.1.0`, OSI-approved MIT License) is a local verification engine, OpenAI- and Anthropic-compatible AI gateway, permission-checked coding agent, and companion package suite. Nothing self-warrants: every model output, tool invocation, and corpus row passes an independent check outside the actor that produced it and receives an offline-verifiable `MATCH`, `DRIFT`, or `UNVERIFIABLE` verdict.
+**Models Propose, Oracles Dispose.** Flywheel (`v2.2.0`, OSI-approved MIT License) is a local verification engine, OpenAI- and Anthropic-compatible AI gateway, permission-checked coding agent, and 33-package companion suite. Nothing self-warrants: every model output, tool invocation, and corpus row passes an independent check outside the actor that produced it and receives an offline-verifiable `MATCH`, `DRIFT`, or `UNVERIFIABLE` verdict.
 
 This walkthrough starts with plain-spoken setup for everyday users, operators, and writers, then moves into developer architecture, SDK wiring, custom authority contracts, Lean 4 proof emission, `durable_log_rag`, `Data Forge`, and local GPU model evaluation.
 
@@ -147,12 +147,12 @@ articulate check README.md --profile readme --gate
 
 ## Part 2: Developer Architecture and Integration Walkthrough
 
-### 1. Repository Layout and the 31-Package Monorepo
+### 1. Repository Layout and the 33-Package Monorepo
 
 | Path | Role in the Stack |
 | :-- | :-- |
 | `harness/` | Zero-dependency Python 3.11+ engine: localhost `/v1/chat/completions`, `/v1/responses`, and `/v1/messages` gateway, shell AST capability gate, `three_plate_oracle.py` (`115/115` recall), `durable_log_rag/` (`100.0%` Recall-at-1), `data_forge/` (`283.7k` rows/s Merkle-sealed corpus pipeline), `pqc_security_oracle/` (`N86`), and `engine-receipt/1` sealing. |
-| `packages/` | 31 consolidated companion tools and MCP servers, including `gather` (multimodal deconstruction and intake), `crucible` (claim re-execution), `emet` (4-language byte-witness verifier with `#![forbid(unsafe_code)]` Rust core), `accountable-surface` (default-deny `ALLOW \| DENY \| NEEDS_HUMAN` operator policy), `plexus` (tool router + RTX 4090 / Colab `jfc3p_forge` Arm C RLVR evaluator), `mneme` (verified memory), `canon` (cross-model persona and memory record), `forum` (multi-agent ledger), `index` (symbol/file graph), `relay` (coding agent), `articulate` (prose linter), `chorus`, `learn`, `bulletin`, `bld-verifiers`, and `flywheel-bld-oracle` (BuildLang-native WASM oracle core). |
+| `packages/` | 33 standalone companion tools and MCP servers, including `gather v2.6.0` (multimodal deconstruction and intake), `crucible` (claim re-execution), `emet` (4-language byte-witness verifier with `#![forbid(unsafe_code)]` Rust core), `accountable-surface` (default-deny `ALLOW`, `DENY`, or `NEEDS_HUMAN` operator policy), `plexus` (tool router and RTX 4090 or Colab `jfc3p_forge` Arm C RLVR evaluator), `mneme` (verified memory), `canon` (cross-model persona and memory record), `forum` (multi-agent ledger), `index` (symbol and file graph), `relay` (coding agent), `articulate v0.19.1` (`17`-tool prose linter), `chorus`, `learn`, `library`, `bulletin`, `coherence-membrane`, `proof-surface`, `model-provenance-validator`, `repo-proof-index`, `bld-verifiers`, and `flywheel-bld-oracle` (BuildLang-native WASM oracle core). |
 | `desktop/` | Native Windows x64 Flutter desktop client hosting Rowan over `127.0.0.1:8799` (`152/152` gateway route coverage). |
 | `site/` | Zero-build browser interface served locally for development, headless Linux hosts, and CI. |
 | `scripts/` | Reproducible offline benchmark runners (`run_offline_benchmarks.py`, `bench_gateway_overhead.py`), `check_writing.py`, and `publish_metadata_gate.py`. |
