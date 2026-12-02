@@ -164,7 +164,7 @@
         "how many",
         "where the number comes from"
       ],
-      "alt": "A table of twelve rows: what canon carries, how many of it there are, and where each number is read from. Eight record kinds share one envelope: five under the v1 record tag and three workspace-state kinds under their own tag. Two scopes layer, workspace over global. Seven surfaces sit on the write allow-list: a global and a workspace file for Claude Code, an AGENTS.md for Codex, a workspace SOUL.md for Hermes, a GEMINI.md, the Copilot instructions file, and one Cursor rule. Four storage adapters implement the backend protocol, and five capability tokens describe what each one can carry. Twenty-two schema pins name the seams that carry a version. The aggregate check folds four legs, and four gate functions share the same zero or one exit code. 170 source modules hold 28,553 lines, and 110 test files hold 1869 tests. Two surfaces named in the roadmap are absent from the catalog, a global SOUL.md and a global GEMINI.md, so canon does not render them.",
+      "alt": "A table of twelve rows: what canon carries, how many of it there are, and where each number is read from. Eight record kinds share one envelope: five under the v1 record tag and three workspace-state kinds under their own tag. Two scopes layer, workspace over global. Seven surfaces sit on the write allow-list: a global and a workspace file for Claude Code, an AGENTS.md for Codex, a workspace SOUL.md for Hermes, a GEMINI.md, the Copilot instructions file, and one Cursor rule. Four storage adapters implement the backend protocol, and five capability tokens describe what each one can carry. Twenty-two schema pins name the seams that carry a version. The aggregate check folds four legs, and four gate functions share the same zero or one exit code. 170 source modules hold 28,615 lines, and 133 test files hold 2524 tests. Two surfaces named in the roadmap are absent from the catalog, a global SOUL.md and a global GEMINI.md, so canon does not render them.",
       "footnote": "Every count here was read from the module that defines it rather than typed in. The marked row is the honest null: the README names a global SOUL.md and a global GEMINI.md as later phases, and the write allow-list does not carry them, so those two files are ones canon will not touch today.",
       "fields": [
         {
@@ -219,8 +219,8 @@
         },
         {
           "key": "python tests",
-          "value": "1904 cases",
-          "note": "pytest over 111 files: 1303 test functions plus their parametrized cases, covering records, backends, MCP, context, continuity export and every number here."
+          "value": "2524 cases",
+          "note": "pytest over 133 files: 1699 test functions plus their parametrized cases, covering records, backends, MCP, context, continuity export and every number here."
         },
         {
           "key": "surfaces not rendered",
