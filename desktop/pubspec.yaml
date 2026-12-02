@@ -1,7 +1,7 @@
 name: flywheel_desktop
-description: "Flywheel Desktop — the native surface for the one platform: routing, verification, lanes, the closed loop, and the projected world."
+description: "Flywheel Desktop: the native surface for the one platform: routing, verification, lanes, the closed loop, and the projected world."
 publish_to: "none"
-version: 2.1.0+42
+version: 2.2.0+43
 
 environment:
   sdk: ^3.6.0

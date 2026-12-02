@@ -1,4 +1,4 @@
-# Flywheel mod for Claude Code (experimental)
+# Flywheel Integration for Claude Code
 
 This mod puts the Flywheel pre-action monitor in front of Claude Code's shell and file-edit tools.
 A call the monitor holds never runs, and Claude reads the reason and the hold id.

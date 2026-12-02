@@ -1,4 +1,4 @@
-"""JFC-3P Architecture Prototype: Model Carving (arXiv:2611.27962), Loom vs mHC (arXiv:2611.30634),
+"""JFC-3P Architecture Implementation: Model Carving (arXiv:2611.27962), Loom vs mHC (arXiv:2611.30634),
 BuildLang kcore/buildc Oracle Head, and Jack Morris capacity bit-transfer diagnostics.
 """
 from __future__ import annotations
@@ -237,7 +237,7 @@ def compute_capacity_bit_transfer(
 
 
 class JFC3PCarvedModel:
-    """Unified JFC-3P prototype integrating Model Carving, Loom/mHC routing, and Oracle verification."""
+    """Unified JFC-3P engine integrating Model Carving, Loom/mHC routing, and Oracle verification."""
 
     def __init__(self, gate: CarvedSublayerGate, router: LoomMHCRouter, oracle: BuildLangOracleHead | None = None) -> None:
         self.gate = gate
