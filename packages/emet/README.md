@@ -92,7 +92,7 @@ emet corroborate <path>             # hash one file through two read paths
 emet audit                          # recheck the hash-chained command log
 emet receipt --from-json <file|->   # seal a verdict into a receipt
 emet check <receipt.json>           # check a receipt offline
-emet rebind <naked> --manifest <m>  # match stripped bytes to an anchor (experimental)
+emet rebind <naked> --manifest <m>  # match stripped bytes to an anchor (SPEC s.18)
 emet <any> --json                   # one JSON envelope per command
 ```
 
@@ -108,7 +108,7 @@ MATCH means the bytes are equal. It says nothing about whether the anchored cont
 - **refuse** reports each authority claim by offset and writes a neutralized copy.
 - **audit** recomputes the hash chain that every command appends to, and reports `INTACT` or `BROKEN`.
 - **receipt** and **check** (SPEC s.17) produce and check a content-addressed JSON receipt. Python, Rust and Node.js produce the same `receipt_id` for the same subject and verdict, and each checks the others' HMAC signatures.
-- **rebind** (SPEC s.18, experimental) handles a file whose embedded C2PA-style credential was stripped by a re-encode or screenshot. It hashes the bytes and matches them to a known anchor: `MATCH`, `DRIFT` for a claimed identity over different bytes, or `UNVERIFIABLE` with no known anchor.
+- **rebind** (SPEC s.18) handles a file whose embedded C2PA-style credential was stripped by a re-encode or screenshot. It hashes the bytes and matches them to a known anchor: `MATCH`, `DRIFT` for a claimed identity over different bytes, or `UNVERIFIABLE` with no known anchor.
 
 ## Worked example
 

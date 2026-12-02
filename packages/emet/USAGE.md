@@ -66,7 +66,7 @@ python membrane.py coherence   <source> <view>   # is a presented view faithful 
 python membrane.py refuse      <file>            # detect + strip in-band authority claims
 python membrane.py corroborate <path>            # agreement across disjoint read paths
 python membrane.py audit                         # recompute the tamper-evident log chain
-python membrane.py rebind <naked> --manifest <m> # rebind stripped bytes (SPEC s.18, experimental)
+python membrane.py rebind <naked> --manifest <m> # rebind stripped bytes (SPEC s.18)
 ```
 
 Add `--json` to any command for a machine-readable canonical-JSON envelope
@@ -199,7 +199,7 @@ $ python membrane.py verify --json report.md
 # exit 1
 ```
 
-### 6. rebind - re-establish a MATCH on stripped naked bytes (experimental)
+### 6. rebind - re-establish a MATCH on stripped naked bytes (SPEC s.18)
 
 The C2PA failure mode: an image's embedded provenance is stripped by a re-encode
 or a screenshot, and the artifact is orphaned. EMET anchors the raw bytes out of
@@ -230,7 +230,7 @@ result=UNVERIFIABLE reason=no known anchor records digest ... (E_NO_ANCHOR)
 `MATCH` is a fact of re-derivation, never trust; `UNVERIFIABLE` is never a pass. A
 rebind verdict seals into a witness receipt (`--json | receipt --from-json -`) so
 the fact travels off-machine where the stripped credential could not. The
-`emet-rebind-manifest/v1` shape is experimental (SPEC section 18); the
+`emet-rebind-manifest/v1` follows SPEC section 18; the
 cross-language port contract is [docs/REBIND-SPEC.md](docs/REBIND-SPEC.md).
 
 ## Optional: proof-surface receipt adapter

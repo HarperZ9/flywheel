@@ -1,1 +1,1 @@
-"""Private Rowan local TTS service prototype."""
+"""Rowan local TTS service."""
