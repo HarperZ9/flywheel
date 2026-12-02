@@ -46,7 +46,7 @@ def _add_map_args(p: argparse.ArgumentParser) -> None:
 def _add_telos_parser(sub, name: str, help_text: str) -> None:
     p = sub.add_parser(name, help=help_text)
     p.add_argument(
-        "--json", action="store_true", help="emit a Project Telos action envelope"
+        "--json", action="store_true", help="emit a Flywheel action envelope"
     )
 
 
@@ -437,9 +437,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="cmd")
 
-    _add_telos_parser(sub, "status", "emit Index's Project Telos operator-spine status")
-    _add_telos_parser(sub, "doctor", "check Index's operator-spine readiness")
-    _add_telos_parser(sub, "demo", "show Index's operator-spine demo command")
+    _add_telos_parser(sub, "status", "emit Index's Flywheel status envelope")
+    _add_telos_parser(sub, "doctor", "check Index's Flywheel readiness")
+    _add_telos_parser(sub, "demo", "show Index's Flywheel demo command")
     _add_map_args(
         sub.add_parser("map", help="Write the repository inventory map (default).")
     )

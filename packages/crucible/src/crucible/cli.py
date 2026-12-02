@@ -44,16 +44,16 @@ def _add_common(p: argparse.ArgumentParser) -> None:
 
 
 def _add_flagship_commands(sub) -> None:
-    status = sub.add_parser("status", help="emit Crucible's Project Telos operator-spine status")
-    status.add_argument("--json", action="store_true", help="emit a Project Telos action envelope")
+    status = sub.add_parser("status", help="emit Crucible's Flywheel status envelope")
+    status.add_argument("--json", action="store_true", help="emit a Flywheel action envelope")
     status.set_defaults(func=cmd_status)
 
-    doctor = sub.add_parser("doctor", help="check Crucible's operator-spine readiness")
-    doctor.add_argument("--json", action="store_true", help="emit a Project Telos action envelope")
+    doctor = sub.add_parser("doctor", help="check Crucible's Flywheel readiness")
+    doctor.add_argument("--json", action="store_true", help="emit a Flywheel action envelope")
     doctor.set_defaults(func=cmd_doctor)
 
-    demo = sub.add_parser("demo", help="show Crucible's operator-spine demo command")
-    demo.add_argument("--json", action="store_true", help="emit a Project Telos action envelope")
+    demo = sub.add_parser("demo", help="show Crucible's Flywheel demo command")
+    demo.add_argument("--json", action="store_true", help="emit a Flywheel action envelope")
     demo.set_defaults(func=cmd_demo)
 
     ex = sub.add_parser("examples", help="write the packaged quickstart inputs to a new folder")

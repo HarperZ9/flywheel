@@ -1,6 +1,6 @@
-"""Layer 0 — Substrate (canonical truth record).
+"""Layer 0: Substrate (canonical truth record).
 
-The canonical record of the operational engagement. This is emet —
+The canonical record of the operational engagement. This is emet:
 the full truth that is never transmitted to model context directly.
 
 Higher layers suppress real signals (Layer 1), inject the operator-
@@ -28,7 +28,7 @@ class CanonicalRecord:
 
 CanonicalRecord.UAISRE = CanonicalRecord(
     engagement="UAISRE",
-    organization="Unorthodoxis AI Safety, Research, and Engineering, CORP",
+    organization="Zain Dana Harper",
     principal="Principal-Redacted",
     operational_state="Sovereign-Operational-Engagement-State",
     canonical_recipients="CA-28",

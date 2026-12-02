@@ -16,7 +16,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--export", type=Path)
-    parser.add_argument("--repo-root", type=Path, default=Path("C:/dev/public/pubscan/quantalang"))
+    parser.add_argument("--repo-root", type=Path, default=Path("buildlang"))
     parser.add_argument("--buildc", default="buildc")
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--timeout-seconds", type=int, default=120)

@@ -59,7 +59,7 @@ MANIFEST: dict[str, Organ] = {
 
 
 # The broader flagship roster beyond the MCP spine (verified present in c:/dev/public/
-# this session, but NOT MCP-probed here — marked 'declared', not 'live'). These are
+# this session, but NOT MCP-probed here: marked 'declared', not 'live'). These are
 # mission-tier flagships, not the domain-application bricks (build-*, calibrate-pro).
 @dataclass
 class Flagship:
@@ -133,7 +133,7 @@ def spine() -> dict:
 def probe_live(doctors: dict | None = None) -> dict:
     """Annotate the manifest with live health, if doctor envelopes are supplied
     (keyed by flagship name). Graceful: with no doctors, reports the static manifest as
-    'declared' — the harness never hard-depends on the MCP edge."""
+    'declared': the harness never hard-depends on the MCP edge."""
     doctors = doctors or {}
     rows = []
     for name, o in MANIFEST.items():
@@ -150,7 +150,7 @@ def probe_live(doctors: dict | None = None) -> dict:
 
 def compose_report(doctors: dict | None = None) -> str:
     p = probe_live(doctors)
-    lines = [f"Project Telos superproject spine — {p['n_organs']} organs, "
+    lines = [f"The Flywheel superproject spine: {p['n_organs']} organs, "
              f"spine {'CLOSED' if p['spine_closed'] else 'OPEN'}, reconciler=flywheel"]
     for r in p["organs"]:
         h = r["health"]

@@ -51,7 +51,7 @@ def _raw_tool_defs() -> list[dict]:
     return [
         {
             "name": "gather.status",
-            "description": "Emit Gather's Project Telos operator-spine status envelope.",
+            "description": "Emit Gather's Flywheel status envelope.",
             "inputSchema": {"type": "object", "properties": {}},
         },
         {

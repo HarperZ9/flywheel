@@ -59,7 +59,7 @@ def tool_defs() -> list[dict]:
 _TOOLS: list[dict] = [
     {
         "name": "crucible.status",
-        "description": "Emit Crucible's Project Telos operator-spine status envelope.",
+        "description": "Emit Crucible's Flywheel status envelope.",
         "inputSchema": _obj({}),
     },
     {

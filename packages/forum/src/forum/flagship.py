@@ -129,7 +129,7 @@ def _ledger_check() -> dict[str, Any]:
 def demo_payload() -> dict:
     return envelope(
         "demo",
-        native={"command": 'forum route "improve Project Telos flagship workflow"'},
+        native={"command": 'forum route "improve Flywheel flagship workflow"'},
         next_actions=[_next("gather", "docs", "gather source material for routed work")],
     )
 
