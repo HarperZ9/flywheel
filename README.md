@@ -502,6 +502,8 @@ The Flywheel (`HarperZ9/flywheel`) is the accountable verification and gateway f
 Zain Dana Harper maintains this repository. AI-assisted tools are used for
 parts of development and documentation.
 
+In the Windows app's installed-app check, 15 of 17 lanes reach the class the check expects for them.
+
 ## License
 
 Text: CC BY 4.0. Code: MIT.
