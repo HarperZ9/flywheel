@@ -106,3 +106,12 @@ handoff/site-designer/** -text
 # The Inspect contract fixtures are hashed into tests/fixtures/inspect/v1/manifest.json
 # as fixture_sha256 and bytes_sha256, so their bytes must survive checkout unchanged.
 tests/fixtures/inspect/v1/** -text
+# GitHub Linguist: treat pure BuildLang (.bld) modules as first-class BuildLang and vendor legacy bootstrap layers
+harness/** linguist-vendored
+packages/** linguist-vendored
+!packages/bld-verifiers/**
+desktop/** linguist-vendored
+scripts/** linguist-vendored
+*.bld linguist-detectable=true
+*.bld linguist-language=BuildLang
+*.bld linguist-vendored=false
