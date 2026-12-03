@@ -141,3 +141,13 @@ tests/fixtures/inspect/v1/** -text
 **/*.go linguist-vendored=true
 *.dart linguist-vendored=true
 **/*.dart linguist-vendored=true
+*.spec linguist-vendored=true
+**/*.spec linguist-vendored=true
+*.iss linguist-vendored=true
+**/*.iss linguist-vendored=true
+*.swift linguist-vendored=true
+**/*.swift linguist-vendored=true
+*.kt linguist-vendored=true
+**/*.kt linguist-vendored=true
+Dockerfile linguist-vendored=true
+**/Dockerfile linguist-vendored=true
