@@ -4,7 +4,7 @@
 
 # flywheel
 
-**Models Propose, Oracles Dispose.** When generation costs almost nothing and verification stays expensive, unverified fluency crowds out truth. Nothing self-warrants: a claim earns standing only when an independent check outside the actor that produced it runs against the deciding source and stamps `MATCH`, `DRIFT`, or `UNVERIFIABLE`. Flywheel (`v2.2.0`, licensed under the OSI-approved MIT License) makes checking cheaper than lying across every hosted or local model on your own machine.
+**Models Propose, Oracles Dispose.** When generation costs almost nothing and verification stays expensive, unverified fluency crowds out truth. Nothing self-warrants: a claim earns standing only when an independent check outside the actor that produced it runs against the deciding source and stamps `MATCH`, `DRIFT`, or `UNVERIFIABLE`. Flywheel (`v2.3.0`, licensed under the OSI-approved MIT License) makes checking cheaper than lying across every hosted or local model on your own machine.
 
 Put any frontier or local model behind one localhost OpenAI- and Anthropic-compatible gateway, gate every shell and tool request before it executes, verify values in an answer against primary authorities (`flywheel check-output`, with optional Lean 4 theorem emission), and seal every action onto an offline-verifiable `engine-receipt/1` ledger (`8.79 ms` per witnessed action, `21.5 us` offline recheck). The repository unites the zero-dependency Python stdlib harness with 33 standalone companion packages (`gather v2.6.0`, `crucible`, `emet` 4-language `#![forbid(unsafe_code)]`, `accountable-surface`, `plexus`, `mneme`, `canon`, `forum`, `index`, `relay`, `articulate v0.19.1`, `chorus`, `learn`, `bulletin`, `library`, `coherence-membrane`, `proof-surface`, `model-provenance-validator`, `repo-proof-index`, and BuildLang-native WASM oracles), the `115/115` Three-Plate Verification Oracle, `durable_log_rag` (`100.0%` Recall-at-1), the 6-stage `Data Forge` (`283.7k` rows/s Merkle-sealed corpus pipeline), `pqc_security_oracle` (`N86`), and the local RTX 4090 and Colab `plexus` RLVR model forge backed by self-hosted BuildLang v2.1.0 (`0` open language gaps, `117` certified omniverse kernels, `274+` built author ideas, `N98` and `N104` `HyperSym-SDM` at `1.799` BPB CPU-only, and `N97` Fused GPU Ozaki-II at `8.29x` RTX 4090 FP64).
 
@@ -25,7 +25,7 @@ irm https://raw.githubusercontent.com/HarperZ9/flywheel/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/HarperZ9/flywheel/main/install.sh | sh
 ```
 
-[![version: 2.2.0](https://img.shields.io/badge/version-2.2.0-e6e1d6?style=flat-square&labelColor=1a1712)](https://pypi.org/project/flywheel-verify/)
+[![version: 2.3.0](https://img.shields.io/badge/version-2.3.0-e6e1d6?style=flat-square&labelColor=1a1712)](https://pypi.org/project/flywheel-verify/)
 [![CI](https://github.com/HarperZ9/flywheel/actions/workflows/ci.yml/badge.svg)](https://github.com/HarperZ9/flywheel/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-e6e1d6?style=flat-square&labelColor=1a1712)](https://github.com/HarperZ9/flywheel/blob/main/LICENSE)
 ![python 3.11+](https://img.shields.io/badge/python-3.11%2B-e6e1d6?style=flat-square&labelColor=1a1712)
@@ -325,8 +325,9 @@ uplift is claimed.
 
 Every verification lane below runs locally with zero external API keys or cloud services:
 
-| Category | Flywheel `v2.2.0` Verified Result | Peer Baseline Comparison | Reproducible Command |
+| Category | Flywheel `v2.3.0` Verified Result | Peer Baseline Comparison | Reproducible Command |
 | :-- | :-- | :-- | :-- |
+| BuildAegis Security Shield (`N139`) | `49,153 B` Web scan in `96.0 us` p50 (`464.82 MB/s` native, `1.240 ms` WASM), `28/28` recall, `0/20` FP, `462.96M` WARDEN ticks/s, `31.9 us` offline Merkle + `ML-DSA-87` (`10/10` controls) | 24-rule V8 RegExp WAF (`501.6 us` mean, `7.60 ms` p99); backtracking `^(?:a+)+$` stalls `447-1457 ms` at `24-26` chars | `buildc run --release --superopt packages/bld-verifiers/buildaegis_protective_web_ip_n139.bld` |
 | Three-Plate Verification Oracle | `115/115` (`100%`) planted-fault, secret-guard, and IEEE-754 formula recall (`MATCH` / `DRIFT` / `UNVERIFIABLE`) | Unchecked agent wrappers & single-pass LLM judges pass surface-plausible drift | `python -m pytest tests/ -k three_plate` |
 | Compaction-Survival RAG (`durable_log_rag`) | `100.0%` Recall-at-1 (`8/8` across 6 modalities), `0` runtime deps, `4/4` fail-closed `-401..-404` traps | `62.5%` Recall-at-1 (`5/8`) on lossy chunk-summary RAG baselines | `python -m harness.durable_log_rag.survival_oracle --benchmark` |
 | Proof-Carrying Corpus Pipeline (`Data Forge`) | `283.7k` rows/s 6-stage Merkle-sealed synthesis; `> 150x` faster native `SIG-058` scan | Ad-hoc Python regex / unsealed JSONL scripts (`0%` holdout or Merkle proofs) | `python -m harness.data_forge --help` |
@@ -486,19 +487,19 @@ unverifiable.
 
 ## Full-ecosystem constellation
 
-The Flywheel (`HarperZ9/flywheel`, `v2.2.0`) provides the local verification gateway, oracle suite, and `33` standalone companion packages across the full Sovereign Epistemics ecosystem anchored at [harperz9.github.io](https://harperz9.github.io/):
+The Flywheel (`HarperZ9/flywheel`, `v2.3.0`) provides the local verification gateway, oracle suite, and `33` standalone companion packages across the full Sovereign Epistemics ecosystem anchored at [harperz9.github.io](https://harperz9.github.io/):
 
 <p align="center">
   <a href="https://harperz9.github.io/">
-    <img src="docs/media/ecosystem-showcase.png" alt="Native DirectX 12 and DXR ecosystem exhibit across BuildLang v2.1.0, Superframe v2.1.0, RAW DX12 v7.1.0, The Flywheel v2.2.0, and The Commons v3.12.0" width="100%">
+    <img src="docs/media/ecosystem-showcase.png" alt="Native DirectX 12 and DXR ecosystem exhibit across BuildLang v2.1.0, Superframe v2.1.0, RAW DX12 v7.1.0, The Flywheel v2.3.0, and The Commons v3.13.0" width="100%">
   </a>
 </p>
 
 - **Systems, OS, Compilers, and Binary Tools:** [BuildLang v2.1.0 (`HarperZ9/buildlang`)](https://github.com/HarperZ9/buildlang) (`0` open language gaps, `117` certified omniverse kernels, `274+` built author ideas, `superopt-cert/v1`), BuildOS (Ring -1 UEFI bare-metal OS and kernel), BuildSDK (`N109`), Debuild (`N93` and `N95` PE64 and ELF64 lifter and deobfuscator at `192,797` funcs/s), BuildDB and BuildQL (`qdb.exe`), BuildUI 2.0, BuildTex, and the `N112` Universal Content-Addressed AST and Merkle Build Bus.
 - **Rendering, Physics, Audio, Color, and Games:** [Superframe (The Playground) v2.1.0 (`HarperZ9/superframe`)](https://github.com/HarperZ9/superframe) (`40/40` `0`-ULP renderer modules, `600/600` 5-backend GPU shaders, `N102` Hybrid Voxel and Polygon core, `N99` Octahedral Impostors), [RAW DX12 v7.1.0 (`HarperZ9/raw`)](https://github.com/HarperZ9/raw) (`583/583` runtime checks), *Low Water* (`N67`), Wave 2 Physical-Model DAW and 8-Engine and 34-Engine Studio (`254/254` tests), Multiphysics Liquid-Sand-Cloth-Layer Engine (`N116`), TypeEngine and Dynamic 3D Accession, Distill, BuildColor, Calibrate Pro, Engine Revival, BRender Archival, and Elder ENB.
 - **Frontier Native Models, Science, Finance, and Hardware:** HyperSym-SDM (`N98` and `N104`, `1.799` BPB CPU-only), Rosetta-Iso (`N110`), Quantum 1,024-Qubit Stabilizer and 6D MPS (`N113`), Bio-Cybernetics and Robotics MPC (`N108`), Omnidomain Polymath (`N114`), Corpus Ceiling Harness (`N117`), BuildFinance, BuildOracle, Bio-Research, Crypto-Margins, Verilog RTL and Silicon Synthesis, and WoL-Pi.
-- **Verification, Writing, Research, and Knowledge Commons (`33+` Standalone Packages):** Flywheel (`v2.2.0`), [Articulate v0.19.1](https://github.com/HarperZ9/articulate) (`17`-tool register-adaptive writing and STE engine), [Gather v2.6.0](https://github.com/HarperZ9/gather), Crucible, Forum, Mneme, Canon, Plexus, Relay, Index, Learn, Library, Accountable-Surface, Coherence-Membrane, Proof-Surface, Model-Provenance-Validator, Repo-Proof-Index, [The Commons (CMMNS) v3.12.0 (`HarperZ9/cmmns`)](https://github.com/HarperZ9/cmmns) (`1,800/1,800` tests, `40` MIT kernels, `32` WASM Bridge V8 modules, RFC 6962 `cib-verify`), Daylight (`53,000+` indexed local-first captures), Bulletin, Workspace, and Workstation Native Studio (`23` MCP tools).
-- **Defensive Security, Anti-Cheat, and Assurance Suite:** Phantom, WARDEN (`59`-module C++ anti-cheat framework, `3,065` tests), Anti-Cheat Sentinel (`N100`), Isomorph, Sofer, Aleph, Array, Seed, and Orca.
+- **Verification, Writing, Research, and Knowledge Commons (`33+` Standalone Packages):** Flywheel (`v2.3.0`), [Articulate v0.19.1](https://github.com/HarperZ9/articulate) (`17`-tool register-adaptive writing and STE engine), [Gather v2.6.0](https://github.com/HarperZ9/gather), Crucible, Forum, Mneme, Canon, Plexus, Relay, Index, Learn, Library, Accountable-Surface, Coherence-Membrane, Proof-Surface, Model-Provenance-Validator, Repo-Proof-Index, [The Commons (CMMNS) v3.13.0 (`HarperZ9/cmmns`)](https://github.com/HarperZ9/cmmns) (`1,809` executed tests passing, `41+` MIT kernels, `32` WASM Bridge V8 modules, RFC 6962 `cib-verify`), Daylight (`53,000+` indexed local-first captures), Bulletin, Workspace, and Workstation Native Studio (`23` MCP tools).
+- **Defensive Security, Anti-Cheat, and Assurance Suite:** BuildAegis (`N139` unified 11-tool defensive engine, [spec](docs/BUILDAEGIS_PROTECTIVE_WEB_IP_SPEC.md)), Phantom, WARDEN (`59`-module C++ anti-cheat framework, `3,065` tests), Anti-Cheat Sentinel (`N100`), Isomorph, Sofer, Aleph, Array, Seed, and Orca.
 
 ## Development
 

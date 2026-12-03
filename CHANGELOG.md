@@ -5,6 +5,13 @@ lists the changes in each release with the pull request that made them.
 
 ## Unreleased
 
+## 2.3.0 (2026-12-02)
+
+Flywheel 2.3.0 adds the BuildAegis N139 defensive endpoint, zero-ReDoS web security, and clean-room IP provenance engine in pure BuildLang (`packages/bld-verifiers/buildaegis_protective_web_ip_n139.bld` + `buildlang.superopt-cert/v1`), synchronizes `Formula/flywheel.rb` and `bucket/flywheel.json` to PyPI `2.2.0`, and aligns the engine wheel and desktop manifest on `2.3.0` (`2.3.0+44`).
+
+- Added `packages/bld-verifiers/buildaegis_protective_web_ip_n139.bld` unifying Phantom, WARDEN, Orca, Array, Seed, Aleph, BuildShield, Isomorph, Sofer, EMET, and Secret-Redact-IO with 48-vector adversarial verification (`28/28` caught, `0/20` benign false positives) and `10/10` fail-closed negative controls (`-1391..-1400`).
+- Synchronized `pyproject.toml`, `desktop/pubspec.yaml` (`2.3.0+44`), `desktop/lib/version.dart`, `CITATION.cff`, `codemeta.json`, `llms.txt`, `STATUS.md`, `ROADMAP.md`, `RELEASE-NOTES-2.3.0.md`, and `docs/BUILDAEGIS_PROTECTIVE_WEB_IP_SPEC.md`.
+
 ## 2.2.0 (2026-12-01)
 
 Flywheel 2.2.0 integrates the Wave 3 decision lane, accountable actuation replay pipeline, and Canon flagship test suite (`#605`), aligns the engine wheel and desktop surface on `2.2.0` (`2.2.0+43`), adds `STATUS.md`, refreshes `ROADMAP.md`, and removes capability-downplaying phrasing across package docs and CLI surfaces.

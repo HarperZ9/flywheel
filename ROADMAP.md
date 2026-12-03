@@ -1,6 +1,10 @@
-# The Flywheel Roadmap (v2.2.0, 2026-12-01)
+# The Flywheel Roadmap (v2.3.0, 2026-12-02)
 
 The Flywheel exists to make independent verification cheaper than unverified assertion across model routing, software actuation, scientific computing, prose quality, and primary-source archival intake.
+
+## Delivered Through v2.3.0 (2026-12-02)
+
+- **BuildAegis Defensive Endpoint, Web & IP Security (`N139`):** Graduated `packages/bld-verifiers/buildaegis_protective_web_ip_n139.bld` (`buildlang.superopt-cert/v1`, dual Native + zero-WASI WASM) unifying 11 security engines across Shannon privacy budgets, zero-ReDoS `O(N)` web/SSRF/header analysis, Isomorph renamed-AST IP provenance, QIM watermarking, and zero-egress DLP scanning (`docs/BUILDAEGIS_PROTECTIVE_WEB_IP_SPEC.md`).
 
 ## Delivered Through v2.2.0 (2026-12-01)
 
