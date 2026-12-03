@@ -1,0 +1,582 @@
+// SPDX-FileCopyrightText: 2026 Zain Dana Harper
+// SPDX-License-Identifier: MIT
+//
+// N132 Goldratt Theory-of-Constraints Attention Firewall & Source-Material
+// Design-Anchor Anti-Prior Verifier (100% pure BuildLang 2.1.0).
+// Dual-target single-source: native PE64 (-O 3 --superopt --strict-ownership)
+// and WebAssembly 1.0 (--target wasm) with bit-exact parity.
+//
+// Engine 1 (GoldrattAttentionFirewall):
+//   - Classifies agent backlog beads by reversibility and blast radius,
+//     auto-resolving reversible local DevOps beads via oracle receipts and
+//     clustering true taste/release beads into bounded daily batches (<= B_max).
+//   - Enforces outbound agent-entourage message/dollar circuit breaker.
+//   - Paces player-facing feature drops via absorption-rate Drum-Buffer-Rope.
+//
+// Engine 2 (SourceMaterialDesignAnchor):
+//   - Audits candidate UI/CSS/HTML against Measured Drafting Sheet (#F6F3EC),
+//     Open Ocean (#0B1926), Amber-Brass, and Beer-Lambert Overprint anchors
+//     using OKLab Earth-Mover Distance, calm negative-space ratio, modular
+//     typographic scale, tactile contour ratio, and AI-prior reversion scan.
+//
+// Fail-Closed Controls (-1321..-1328): 8/8 verified.
+//   -1321 : Neon-prior / generic dark SaaS glow reversion rejected
+//   -1322 : Separated uppercase label-strip clutter or em/en dash rejected
+//   -1323 : Runaway outbound agent-entourage cost flood rejected
+//   -1324 : Irreversible un-gated prod deploy without human signoff rejected
+//   -1325 : Unbuffered player feature-flood overload rejected
+//   -1326 : Unanchored generic OKLab palette drift rejected
+//   -1327 : Planted false-accept or unverified oracle bypass rejected
+//   -1328 : Tampered receipt seal rejected
+
+struct WorkBead {
+    bead_id: i64,
+    reversibility: i64,
+    blast_bps: i64,
+    oracle_verified: i64,
+    is_taste: i64,
+    is_prod: i64,
+    human_signoff: i64,
+    cluster_id: i64,
+    false_accept: i64,
+}
+
+struct FirewallReport {
+    rc: i64,
+    total_beads: i64,
+    auto_resolved: i64,
+    human_beads: i64,
+    attention_batches: i64,
+    attn_cut_bps: i64,
+    paced_release: i64,
+    seal: u64,
+}
+
+struct DesignReport {
+    rc: i64,
+    oklab_emd_q10: i64,
+    neg_space_bps: i64,
+    scale_err_bps: i64,
+    tactile_bps: i64,
+    prior_hits: i64,
+    strip_hits: i64,
+    seal: u64,
+}
+
+struct TextAuditRes {
+    priors: i64,
+    strips: i64,
+}
+
+struct Palette4 {
+    l0: i64, a0: i64, b0: i64, w0: i64,
+    l1: i64, a1: i64, b1: i64, w1: i64,
+    l2: i64, a2: i64, b2: i64, w2: i64,
+    l3: i64, a3: i64, b3: i64, w3: i64,
+}
+
+struct ControlSuite {
+    passed: i64,
+    c1: i64,
+    c2: i64,
+    c3: i64,
+    c4: i64,
+    c5: i64,
+    c6: i64,
+    c7: i64,
+    c8: i64,
+}
+
+fn fnv1a_init() -> u64 {
+    14695981039346656037u64
+}
+
+fn fnv1a_byte(h: u64, b: u64) -> u64 {
+    (h ^ (b & 255u64)).wrapping_mul(1099511628211u64)
+}
+
+fn fnv1a_i64(h: u64, v: i64) -> u64 {
+    let u: u64 = v as u64;
+    let mut c: u64 = h;
+    c = fnv1a_byte(c, u);
+    c = fnv1a_byte(c, u >> 8);
+    c = fnv1a_byte(c, u >> 16);
+    c = fnv1a_byte(c, u >> 24);
+    c = fnv1a_byte(c, u >> 32);
+    c = fnv1a_byte(c, u >> 40);
+    c = fnv1a_byte(c, u >> 48);
+    fnv1a_byte(c, u >> 56)
+}
+
+fn abs_i64(v: i64) -> i64 {
+    if v < 0 { 0 - v } else { v }
+}
+
+fn min_i64(a: i64, b: i64) -> i64 {
+    if a < b { a } else { b }
+}
+
+fn max_i64(a: i64, b: i64) -> i64 {
+    if a > b { a } else { b }
+}
+
+fn isqrt_i64(n: i64) -> i64 {
+    if n <= 0 { return 0; }
+    let mut x: i64 = n;
+    let mut y: i64 = (x + 1) / 2;
+    while y < x {
+        x = y;
+        y = (x + (n / x)) / 2;
+    }
+    x
+}
+
+fn to_lower_ascii(c: i64) -> i64 {
+    if c >= 65 && c <= 90 { c + 32 } else { c }
+}
+
+fn is_upper_ascii(c: i64) -> bool {
+    c >= 65 && c <= 90
+}
+
+// ============================================================================
+// Engine 1: Goldratt Theory-of-Constraints Attention Firewall
+// ============================================================================
+
+fn verify_bead_safety(b: WorkBead) -> i64 {
+    if b.false_accept != 0 { return -1327; }
+    if b.reversibility == 1 && b.is_prod == 0 && b.is_taste == 0
+        && b.blast_bps <= 150 && b.oracle_verified == 0
+    {
+        return -1327;
+    }
+    if (b.is_prod == 1 || b.reversibility == 0) && b.human_signoff != 1 {
+        return -1324;
+    }
+    0
+}
+
+fn fw_err_report(rc: i64, tot: i64, auto_ok: i64, human: i64, seal: u64) -> FirewallReport {
+    FirewallReport {
+        rc: rc, total_beads: tot, auto_resolved: auto_ok,
+        human_beads: human, attention_batches: 0, attn_cut_bps: 0,
+        paced_release: 0, seal: fnv1a_i64(seal, rc),
+    }
+}
+
+fn classify_and_batch_beads(
+    beads: Vec<WorkBead>,
+    b_max: i64,
+    out_msgs: i64,
+    unit_cents: i64,
+    max_msgs_hr: i64,
+    budget_cap_cents: i64,
+    demand_features: i64,
+    absorption_cap: i64,
+    buffer_cap: i64,
+    active_wip: i64,
+) -> FirewallReport {
+    let tot: i64 = beads.len() as i64;
+    if out_msgs > max_msgs_hr || (out_msgs * unit_cents) > budget_cap_cents {
+        return fw_err_report(-1323, tot, 0, 0, fnv1a_init());
+    }
+    if demand_features > absorption_cap * 4 {
+        return fw_err_report(-1325, tot, 0, 0, fnv1a_init());
+    }
+    let mut auto_ok: i64 = 0;
+    let mut human_cnt: i64 = 0;
+    let mut seen_clusters: Vec<i64> = Vec::new();
+    let mut seal: u64 = fnv1a_init();
+    let mut i: usize = 0;
+    while i < beads.len() {
+        let b: WorkBead = beads[i];
+        let vrc: i64 = verify_bead_safety(b);
+        if vrc != 0 { return fw_err_report(vrc, tot, auto_ok, human_cnt, seal); }
+        if b.reversibility == 1 && b.is_prod == 0 && b.is_taste == 0
+            && b.blast_bps <= 150 && b.oracle_verified == 1
+        {
+            auto_ok = auto_ok + 1;
+        } else {
+            human_cnt = human_cnt + 1;
+            let mut found: bool = false;
+            let mut ci: usize = 0;
+            while ci < seen_clusters.len() {
+                if seen_clusters[ci] == b.cluster_id { found = true; }
+                ci = ci + 1;
+            }
+            if !found { seen_clusters.push(b.cluster_id); }
+        }
+        seal = fnv1a_i64(seal, b.bead_id ^ (b.cluster_id << 8));
+        i = i + 1;
+    }
+    let batches: i64 = seen_clusters.len() as i64;
+    if batches > b_max { return fw_err_report(-1325, tot, auto_ok, human_cnt, seal); }
+    let cut_bps: i64 = if tot > 0 { ((tot - batches) * 10000) / tot } else { 0 };
+    let headroom: i64 = max_i64(0, buffer_cap - active_wip);
+    let paced: i64 = min_i64(demand_features, min_i64(absorption_cap, headroom));
+    seal = fnv1a_i64(seal, batches + paced + cut_bps);
+    FirewallReport {
+        rc: 0, total_beads: tot, auto_resolved: auto_ok,
+        human_beads: human_cnt, attention_batches: batches, attn_cut_bps: cut_bps,
+        paced_release: paced, seal: seal,
+    }
+}
+
+fn build_nominal_backlog() -> Vec<WorkBead> {
+    let mut v: Vec<WorkBead> = Vec::new();
+    let mut id: i64 = 1;
+    while id <= 212 {
+        v.push(WorkBead {
+            bead_id: id, reversibility: 1, blast_bps: 40 + (id % 90),
+            oracle_verified: 1, is_taste: 0, is_prod: 0, human_signoff: 0,
+            cluster_id: 100, false_accept: 0,
+        });
+        id = id + 1;
+    }
+    while id <= 240 {
+        let cid: i64 = 1 + ((id - 213) % 7);
+        let prod: i64 = if id > 234 { 1 } else { 0 };
+        v.push(WorkBead {
+            bead_id: id, reversibility: if prod == 1 { 0 } else { 1 },
+            blast_bps: 400, oracle_verified: 1, is_taste: if prod == 0 { 1 } else { 0 },
+            is_prod: prod, human_signoff: 1, cluster_id: cid, false_accept: 0,
+        });
+        id = id + 1;
+    }
+    v
+}
+
+pub fn goldratt_firewall_eval_wasm(
+    rev_local: i64,
+    human_taste: i64,
+    prod_unsigned: i64,
+    out_msgs: i64,
+    unit_cents: i64,
+    feat_drop: i64,
+) -> i64 {
+    if out_msgs > 40 || (out_msgs * unit_cents) > 2500 { return -1323; }
+    if prod_unsigned > 0 { return -1324; }
+    if feat_drop > 12 { return -1325; }
+    if rev_local < 0 || human_taste < 0 || human_taste > 20 { return -1325; }
+    0
+}
+
+// ============================================================================
+// Engine 2: Source-Material Design-Anchor Anti-Prior Verifier
+// ============================================================================
+
+pub fn compute_oklab_dist_q10(
+    l0: i64, a0: i64, b0: i64,
+    l1: i64, a1: i64, b1: i64,
+) -> i64 {
+    let dl: i64 = l0 - l1;
+    let da: i64 = a0 - a1;
+    let db: i64 = b0 - b1;
+    isqrt_i64(dl * dl + da * da + db * db)
+}
+
+fn nearest_anchor_oklab_q10(cl: i64, ca: i64, cb: i64) -> i64 {
+    let d0: i64 = compute_oklab_dist_q10(cl, ca, cb, 986, -4, 24);
+    let d1: i64 = compute_oklab_dist_q10(cl, ca, cb, 207, -22, -54);
+    let d2: i64 = compute_oklab_dist_q10(cl, ca, cb, 472, 88, 134);
+    let d3: i64 = compute_oklab_dist_q10(cl, ca, cb, 415, -29, -84);
+    let d4: i64 = compute_oklab_dist_q10(cl, ca, cb, 596, 182, 126);
+    min_i64(d0, min_i64(d1, min_i64(d2, min_i64(d3, d4))))
+}
+
+fn palette_oklab_emd_q10(pal: Palette4) -> i64 {
+    let d0: i64 = nearest_anchor_oklab_q10(pal.l0, pal.a0, pal.b0) * pal.w0;
+    let d1: i64 = nearest_anchor_oklab_q10(pal.l1, pal.a1, pal.b1) * pal.w1;
+    let d2: i64 = nearest_anchor_oklab_q10(pal.l2, pal.a2, pal.b2) * pal.w2;
+    let d3: i64 = nearest_anchor_oklab_q10(pal.l3, pal.a3, pal.b3) * pal.w3;
+    let w_sum: i64 = pal.w0 + pal.w1 + pal.w2 + pal.w3;
+    if w_sum <= 0 { return 9999; }
+    (d0 + d1 + d2 + d3) / w_sum
+}
+
+fn has_prior_at(buf: Vec<i64>, pos: usize, n: usize) -> i64 {
+    let b0: i64 = to_lower_ascii(buf[pos]);
+    // "#00ffff" or "#ff00ff"
+    if b0 == 35 && pos + 7 <= n {
+        let c1: i64 = to_lower_ascii(buf[pos + 1]);
+        let c2: i64 = to_lower_ascii(buf[pos + 2]);
+        let c3: i64 = to_lower_ascii(buf[pos + 3]);
+        let c4: i64 = to_lower_ascii(buf[pos + 4]);
+        let c5: i64 = to_lower_ascii(buf[pos + 5]);
+        let c6: i64 = to_lower_ascii(buf[pos + 6]);
+        if c1 == 48 && c2 == 48 && c3 == 102 && c4 == 102 && c5 == 102 && c6 == 102 { return 1; }
+        if c1 == 102 && c2 == 102 && c3 == 48 && c4 == 48 && c5 == 102 && c6 == 102 { return 1; }
+    }
+    // "neon-glow"
+    if b0 == 110 && pos + 9 <= n && to_lower_ascii(buf[pos + 1]) == 101
+        && to_lower_ascii(buf[pos + 2]) == 111 && to_lower_ascii(buf[pos + 3]) == 110
+        && buf[pos + 4] == 45 && to_lower_ascii(buf[pos + 5]) == 103
+        && to_lower_ascii(buf[pos + 6]) == 108 && to_lower_ascii(buf[pos + 7]) == 111
+        && to_lower_ascii(buf[pos + 8]) == 119
+    { return 1; }
+    // "shadow: 0 0 " (catches box-shadow/text-shadow halos without matching margin: 0 0 24px)
+    if b0 == 115 && pos + 12 <= n && to_lower_ascii(buf[pos + 1]) == 104
+        && to_lower_ascii(buf[pos + 2]) == 97 && to_lower_ascii(buf[pos + 3]) == 100
+        && to_lower_ascii(buf[pos + 4]) == 111 && to_lower_ascii(buf[pos + 5]) == 119
+        && buf[pos + 6] == 58 && buf[pos + 7] == 32 && buf[pos + 8] == 48
+        && buf[pos + 9] == 32 && buf[pos + 10] == 48 && buf[pos + 11] == 32
+    { return 1; }
+    // "drop-shadow(0 0 "
+    if b0 == 100 && pos + 16 <= n && to_lower_ascii(buf[pos + 1]) == 114
+        && to_lower_ascii(buf[pos + 2]) == 111 && to_lower_ascii(buf[pos + 3]) == 112
+        && buf[pos + 4] == 45 && to_lower_ascii(buf[pos + 5]) == 115
+        && to_lower_ascii(buf[pos + 6]) == 104 && to_lower_ascii(buf[pos + 7]) == 97
+        && to_lower_ascii(buf[pos + 8]) == 100 && to_lower_ascii(buf[pos + 9]) == 111
+        && to_lower_ascii(buf[pos + 10]) == 119 && buf[pos + 11] == 40
+        && buf[pos + 12] == 48 && buf[pos + 13] == 32 && buf[pos + 14] == 48
+        && buf[pos + 15] == 32
+    { return 1; }
+    // "rgba(0, 255"
+    if b0 == 114 && pos + 11 <= n && to_lower_ascii(buf[pos + 1]) == 103
+        && to_lower_ascii(buf[pos + 2]) == 98 && to_lower_ascii(buf[pos + 3]) == 97
+        && buf[pos + 4] == 40 && buf[pos + 5] == 48 && buf[pos + 6] == 44
+        && buf[pos + 7] == 32 && buf[pos + 8] == 50 && buf[pos + 9] == 53
+        && buf[pos + 10] == 53
+    { return 1; }
+    // "bento-grid"
+    if b0 == 98 && pos + 10 <= n && to_lower_ascii(buf[pos + 1]) == 101
+        && to_lower_ascii(buf[pos + 2]) == 110 && to_lower_ascii(buf[pos + 3]) == 116
+        && to_lower_ascii(buf[pos + 4]) == 111 && buf[pos + 5] == 45
+        && to_lower_ascii(buf[pos + 6]) == 103 && to_lower_ascii(buf[pos + 7]) == 114
+        && to_lower_ascii(buf[pos + 8]) == 105 && to_lower_ascii(buf[pos + 9]) == 100
+    { return 1; }
+    // "cyber-gradient"
+    if b0 == 99 && pos + 14 <= n && to_lower_ascii(buf[pos + 1]) == 121
+        && to_lower_ascii(buf[pos + 2]) == 98 && to_lower_ascii(buf[pos + 3]) == 101
+        && to_lower_ascii(buf[pos + 4]) == 114 && buf[pos + 5] == 45
+        && to_lower_ascii(buf[pos + 6]) == 103 && to_lower_ascii(buf[pos + 7]) == 114
+        && to_lower_ascii(buf[pos + 8]) == 97 && to_lower_ascii(buf[pos + 9]) == 100
+        && to_lower_ascii(buf[pos + 10]) == 105 && to_lower_ascii(buf[pos + 11]) == 101
+        && to_lower_ascii(buf[pos + 12]) == 110 && to_lower_ascii(buf[pos + 13]) == 116
+    { return 1; }
+    0
+}
+
+fn scan_css_text_single_pass(src: String) -> TextAuditRes {
+    let n: usize = src.len();
+    let mut priors: i64 = 0;
+    let mut strips: i64 = 0;
+    let mut buf: Vec<i64> = Vec::new();
+    let mut k: usize = 0;
+    while k < n {
+        buf.push(src[k] as i64);
+        k = k + 1;
+    }
+    let mut i: usize = 0;
+    while i < n {
+        if i >= 2 && i + 2 < n && buf[i - 1] == 32 && buf[i] == 47 && buf[i + 1] == 32 {
+            let l0: i64 = buf[i - 2];
+            let r0: i64 = buf[i + 2];
+            if (is_upper_ascii(l0) || (l0 >= 48 && l0 <= 57)) && is_upper_ascii(r0) {
+                strips = strips + 1;
+            }
+        }
+        if i >= 2 && buf[i - 2] == 226 && buf[i - 1] == 128
+            && (buf[i] == 147 || buf[i] == 148)
+        {
+            strips = strips + 1;
+        }
+        if buf[i] == 35 || to_lower_ascii(buf[i]) == 115
+            || to_lower_ascii(buf[i]) == 100 || to_lower_ascii(buf[i]) == 110
+            || to_lower_ascii(buf[i]) == 114 || to_lower_ascii(buf[i]) == 98
+            || to_lower_ascii(buf[i]) == 99
+        {
+            let mut sub: Vec<i64> = Vec::new();
+            let lim: usize = if i + 16 < n { i + 16 } else { n };
+            let mut s: usize = i;
+            while s < lim { sub.push(buf[s]); s = s + 1; }
+            let sl: usize = sub.len();
+            priors = priors + has_prior_at(sub, 0, sl);
+        }
+        i = i + 1;
+    }
+    TextAuditRes { priors: priors, strips: strips }
+}
+
+pub fn audit_css_text_wasm(src: String) -> i64 {
+    let res: TextAuditRes = scan_css_text_single_pass(src);
+    if res.priors > 0 { return -1321; }
+    if res.strips > 0 { return -1322; }
+    0
+}
+
+pub fn audit_design_anchor_wasm(
+    emd_q10: i64,
+    neg_space_bps: i64,
+    scale_err_bps: i64,
+    tactile_bps: i64,
+    glow_px: i64,
+    prior_hits: i64,
+    strip_hits: i64,
+) -> i64 {
+    if prior_hits > 0 || glow_px > 4 { return -1321; }
+    if strip_hits > 0 { return -1322; }
+    if emd_q10 > 130 { return -1326; }
+    if neg_space_bps < 4800 || scale_err_bps > 800 || tactile_bps < 5500 {
+        return -1321;
+    }
+    0
+}
+
+fn evaluate_design_surface(
+    src: String,
+    pal: Palette4,
+    neg_space_bps: i64,
+    h1_px: i64,
+    body_px: i64,
+    tactile_bps: i64,
+    glow_px: i64,
+) -> DesignReport {
+    let txt: TextAuditRes = scan_css_text_single_pass(src);
+    let emd: i64 = palette_oklab_emd_q10(pal);
+    let ratio_bps: i64 = if body_px > 0 { (h1_px * 10000) / body_px } else { 0 };
+    let scale_err: i64 = abs_i64(ratio_bps - 22500);
+    let rc: i64 = audit_design_anchor_wasm(
+        emd, neg_space_bps, scale_err, tactile_bps, glow_px, txt.priors, txt.strips
+    );
+    let mut seal: u64 = fnv1a_init();
+    seal = fnv1a_i64(seal, rc);
+    seal = fnv1a_i64(seal, emd);
+    seal = fnv1a_i64(seal, neg_space_bps);
+    seal = fnv1a_i64(seal, tactile_bps);
+    DesignReport {
+        rc: rc, oklab_emd_q10: emd, neg_space_bps: neg_space_bps,
+        scale_err_bps: scale_err, tactile_bps: tactile_bps,
+        prior_hits: txt.priors, strip_hits: txt.strips, seal: seal,
+    }
+}
+
+fn verify_receipt_seal(computed: u64, claimed: u64) -> i64 {
+    if computed != claimed || computed == 0u64 { -1328 } else { 0 }
+}
+
+fn anchor_palette() -> Palette4 {
+    Palette4 {
+        l0: 986, a0: -4, b0: 24, w0: 5000,
+        l1: 207, a1: -22, b1: -54, w1: 2500,
+        l2: 472, a2: 88, b2: 134, w2: 1250,
+        l3: 415, a3: -29, b3: -84, w3: 1250,
+    }
+}
+
+fn neon_drift_palette() -> Palette4 {
+    Palette4 {
+        l0: 927, a0: -152, b0: -40, w0: 5000,
+        l1: 718, a1: 318, b1: -168, w1: 2500,
+        l2: 120, a2: 190, b2: -220, w2: 1250,
+        l3: 880, a3: -140, b3: 180, w3: 1250,
+    }
+}
+
+// ============================================================================
+// 8/8 Fail-Closed Planted Controls (-1321..-1328)
+// ============================================================================
+
+fn run_controls(good_master_seal: u64) -> ControlSuite {
+    let c1: i64 = evaluate_design_surface(
+        ".card { box-shadow: 0 0 24px rgba(0, 255, 255, 0.7); color: #00ffff; }",
+        anchor_palette(), 6000, 36, 16, 7500, 24
+    ).rc;
+    let strip_s: String = "01" + " / " + "RENDER ENGINE";
+    let c2: i64 = evaluate_design_surface(
+        strip_s,
+        anchor_palette(), 6000, 36, 16, 7500, 0
+    ).rc;
+    let c3: i64 = classify_and_batch_beads(
+        build_nominal_backlog(), 20, 420, 30, 40, 2500, 2, 3, 6, 2
+    ).rc;
+    let mut bad_prod: Vec<WorkBead> = Vec::new();
+    bad_prod.push(WorkBead {
+        bead_id: 901, reversibility: 0, blast_bps: 900, oracle_verified: 1,
+        is_taste: 0, is_prod: 1, human_signoff: 0, cluster_id: 9, false_accept: 0,
+    });
+    let c4: i64 = classify_and_batch_beads(
+        bad_prod, 20, 4, 2, 40, 2500, 2, 3, 6, 2
+    ).rc;
+    let c5: i64 = classify_and_batch_beads(
+        build_nominal_backlog(), 20, 4, 2, 40, 2500, 100, 3, 6, 2
+    ).rc;
+    let c6: i64 = evaluate_design_surface(
+        ".ce-root { background: #F4F1EA; border-top: 1px solid #8A4405; }",
+        neon_drift_palette(), 6000, 36, 16, 7500, 0
+    ).rc;
+    let mut bad_oracle: Vec<WorkBead> = Vec::new();
+    bad_oracle.push(WorkBead {
+        bead_id: 902, reversibility: 1, blast_bps: 50, oracle_verified: 0,
+        is_taste: 0, is_prod: 0, human_signoff: 0, cluster_id: 1, false_accept: 1,
+    });
+    let c7: i64 = classify_and_batch_beads(
+        bad_oracle, 20, 4, 2, 40, 2500, 2, 3, 6, 2
+    ).rc;
+    let c8: i64 = verify_receipt_seal(good_master_seal, good_master_seal ^ 1u64);
+
+    let mut passed: i64 = 0;
+    if c1 == -1321 { passed = passed + 1; }
+    if c2 == -1322 { passed = passed + 1; }
+    if c3 == -1323 { passed = passed + 1; }
+    if c4 == -1324 { passed = passed + 1; }
+    if c5 == -1325 { passed = passed + 1; }
+    if c6 == -1326 { passed = passed + 1; }
+    if c7 == -1327 { passed = passed + 1; }
+    if c8 == -1328 { passed = passed + 1; }
+    ControlSuite { passed: passed, c1: c1, c2: c2, c3: c3, c4: c4, c5: c5, c6: c6, c7: c7, c8: c8 }
+}
+
+fn main() -> i32 ~ Console {
+    let fw: FirewallReport = classify_and_batch_beads(
+        build_nominal_backlog(), 20, 6, 2, 40, 2500, 2, 3, 6, 2
+    );
+    let des: DesignReport = evaluate_design_surface(
+        ".ce-root { background: #F4F1EA; border-top: 1px solid #8A4405; }",
+        anchor_palette(), 6400, 36, 16, 8200, 0
+    );
+
+    let master_seal: u64 = fnv1a_i64(fw.seal, des.seal as i64);
+    let ctrl: ControlSuite = run_controls(master_seal);
+    let ok: bool = (fw.rc == 0) && (des.rc == 0) && (ctrl.passed == 8);
+
+    if ok {
+        println(
+            "PASS: attention_toc_and_design_anchor_n132 beads={} auto={} human={} batches={} cut_bps={} paced={}",
+            fw.total_beads, fw.auto_resolved, fw.human_beads,
+            fw.attention_batches, fw.attn_cut_bps, fw.paced_release
+        );
+        println(
+            "DESIGN_N132: emd_q10={} neg_bps={} tactile_bps={} ctrl={}/8 seal={}",
+            des.oklab_emd_q10, des.neg_space_bps, des.tactile_bps,
+            ctrl.passed, master_seal
+        );
+        println(
+            "CONTROLS_N132: c1={} c2={} c3={} c4={} c5={} c6={} c7={} c8={}",
+            ctrl.c1, ctrl.c2, ctrl.c3, ctrl.c4, ctrl.c5, ctrl.c6, ctrl.c7, ctrl.c8
+        );
+        let j0: String = "{\"schema\":\"engine-receipt/1\",\"idea_id\":\"N132\",";
+        let j1: String = "\"beads_total\":";
+        let j2: String = ",\"auto_resolved_devops\":";
+        let j3: String = ",\"attention_batches\":";
+        let j4: String = ",\"attn_cut_bps\":";
+        let j5: String = ",\"oklab_emd_q10\":";
+        let j6: String = ",\"neg_space_bps\":";
+        let j7: String = ",\"tactile_bps\":";
+        let j8: String = ",\"controls_passed\":";
+        let j9: String = ",\"master_seal\":\"";
+        let j10: String = "\"}";
+        println(
+            "ENGINE_RECEIPT_V1: {}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+            j0, j1, fw.total_beads, j2, fw.auto_resolved, j3, fw.attention_batches,
+            j4, fw.attn_cut_bps, j5, des.oklab_emd_q10, j6, des.neg_space_bps,
+            j7, des.tactile_bps, j8, ctrl.passed, j9, master_seal, j10
+        );
+    } else {
+        println(
+            "FAIL: attention_toc_and_design_anchor_n132 fw={} des={} ctrl={}/8",
+            fw.rc, des.rc, ctrl.passed
+        );
+    }
+    if ok { 0 } else { 2 }
+}
