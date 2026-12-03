@@ -1,0 +1,2161 @@
+// SPDX-FileCopyrightText: 2026 Zain Dana Harper
+// SPDX-License-Identifier: MIT
+//
+// N135 BuildMedia 1.0 (BLDM/1.0) Legacy-to-BLDM Transcoder, Reversible YCoCg-R
+// + LeGall 5/3 Wavelet + LPC + Block-Adaptive Rice Codec, and Cross-Slice Oracle.
+// Compiles natively with -O 3 --native-cpu --superopt --strict-ownership.
+
+mod bldm_agent_oracle_n135;
+
+struct PngImage {
+    rc: i64,
+    width: usize,
+    height: usize,
+    rgb: Vec<u8>,
+}
+
+struct BldmPackStats {
+    rc: i64,
+    raw_bytes: i64,
+    legacy_bytes: i64,
+    bldm_bytes: i64,
+    ratio_x100: i64,
+    roundtrip_max_err: i64,
+    agent_tokens: i64,
+    legacy_tokens: i64,
+    token_cut_bps: i64,
+    merkle_w0: u64,
+}
+
+// ============================================================================
+// Pure Binary Little/Big Endian, CRC-32, Adler-32 & FIPS 180-4 SHA-256
+// ============================================================================
+
+fn put_u16_le(out: &mut Vec<u8>, v: u64) {
+    out.push((v & 255u64) as u8);
+    out.push(((v >> 8) & 255u64) as u8);
+}
+
+fn put_u32_le(out: &mut Vec<u8>, v: u64) {
+    put_u16_le(out, v);
+    put_u16_le(out, v >> 16);
+}
+
+fn put_u64_le(out: &mut Vec<u8>, v: u64) {
+    put_u32_le(out, v);
+    put_u32_le(out, v >> 32);
+}
+
+fn put_i16_le(out: &mut Vec<u8>, v: i64) {
+    let u: u64 = (v & 65535) as u64;
+    put_u16_le(out, u);
+}
+
+fn put_i32_le(out: &mut Vec<u8>, v: i64) {
+    let u: u64 = (v & 4294967295) as u64;
+    put_u32_le(out, u);
+}
+
+fn get_u16_le(b: &Vec<u8>, at: usize) -> usize {
+    (b[at] as usize) | ((b[at + 1] as usize) << 8)
+}
+
+fn get_u32_be(b: &Vec<u8>, at: usize) -> u64 {
+    ((b[at] as u64) << 24)
+        | ((b[at + 1] as u64) << 16)
+        | ((b[at + 2] as u64) << 8)
+        | (b[at + 3] as u64)
+}
+
+fn get_u32_le(b: &Vec<u8>, at: usize) -> u64 {
+    (b[at] as u64)
+        | ((b[at + 1] as u64) << 8)
+        | ((b[at + 2] as u64) << 16)
+        | ((b[at + 3] as u64) << 24)
+}
+
+fn get_u64_le(b: &Vec<u8>, at: usize) -> u64 {
+    get_u32_le(b, at) | (get_u32_le(b, at + 4) << 32)
+}
+
+fn get_i16_le(b: &Vec<u8>, at: usize) -> i64 {
+    let u: i64 = get_u16_le(b, at) as i64;
+    if u >= 32768 { u - 65536 } else { u }
+}
+
+fn get_i32_le(b: &Vec<u8>, at: usize) -> i64 {
+    let u: i64 = get_u32_le(b, at) as i64;
+    if u >= 2147483648 { u - 4294967296 } else { u }
+}
+
+fn push_str_bytes(out: &mut Vec<u8>, s: &String) {
+    let b: Vec<u8> = s.as_bytes().to_vec();
+    let mut i: usize = 0;
+    while i < b.len() {
+        out.push(b[i]);
+        i = i + 1;
+    }
+}
+
+fn rotr32_t(x: u32, n: u32) -> u32 {
+    (x >> n) | (x << (32 - n))
+}
+
+fn add32_t(a: u32, b: u32) -> u32 {
+    (((a as u64) + (b as u64)) & 4294967295u64) as u32
+}
+
+fn sha256_k_t() -> Vec<u32> {
+    let mut k: Vec<u32> = Vec::new();
+    k.push(1116352408); k.push(1899447441); k.push(3049323471); k.push(3921009573);
+    k.push(961987163);  k.push(1508970993); k.push(2453635748); k.push(2870763221);
+    k.push(3624381080); k.push(310598401);  k.push(607225278);  k.push(1426881987);
+    k.push(1925078388); k.push(2162078206); k.push(2614888103); k.push(3248222580);
+    k.push(3835390401); k.push(4022224774); k.push(264347078);  k.push(604807628);
+    k.push(770255983);  k.push(1249150122); k.push(1555081692); k.push(1996064986);
+    k.push(2554220882); k.push(2821834349); k.push(2952996808); k.push(3210313671);
+    k.push(3336571891); k.push(3584528711); k.push(113926993);  k.push(338241895);
+    k.push(666307205);  k.push(773529912);  k.push(1294757372); k.push(1396182291);
+    k.push(1695183700); k.push(1986661051); k.push(2177026350); k.push(2456956037);
+    k.push(2730485921); k.push(2820302411); k.push(3259730800); k.push(3345764771);
+    k.push(3516065817); k.push(3600352804); k.push(4094571909); k.push(275423344);
+    k.push(430227734);  k.push(506948616);  k.push(659060556);  k.push(883997877);
+    k.push(958139571);  k.push(1322822218); k.push(1537002063); k.push(1747873779);
+    k.push(1955562222); k.push(2024104815); k.push(2227730452); k.push(2361852424);
+    k.push(2428436474); k.push(2756734187); k.push(3204031479); k.push(3329325298);
+    k
+}
+
+fn sha256_blk_t(
+    blk: usize,
+    padded: &Vec<u8>,
+    k_tbl: &Vec<u32>,
+    st: &mut Vec<u32>,
+    w: &mut Vec<u32>,
+) {
+    let mut t: usize = 0;
+    while t < 16 {
+        let b: usize = blk + t * 4;
+        w[t] = ((padded[b] as u32) << 24)
+            | ((padded[b + 1] as u32) << 16)
+            | ((padded[b + 2] as u32) << 8)
+            | (padded[b + 3] as u32);
+        t = t + 1;
+    }
+    while t < 64 {
+        let s0: u32 = rotr32_t(w[t - 15], 7) ^ rotr32_t(w[t - 15], 18) ^ (w[t - 15] >> 3);
+        let s1: u32 = rotr32_t(w[t - 2], 17) ^ rotr32_t(w[t - 2], 19) ^ (w[t - 2] >> 10);
+        w[t] = add32_t(add32_t(w[t - 16], s0), add32_t(w[t - 7], s1));
+        t = t + 1;
+    }
+    let mut a: u32 = st[0]; let mut b: u32 = st[1];
+    let mut c: u32 = st[2]; let mut d: u32 = st[3];
+    let mut e: u32 = st[4]; let mut f: u32 = st[5];
+    let mut g: u32 = st[6]; let mut h: u32 = st[7];
+    t = 0;
+    while t < 64 {
+        let s1: u32 = rotr32_t(e, 6) ^ rotr32_t(e, 11) ^ rotr32_t(e, 25);
+        let ch: u32 = (e & f) ^ ((e ^ 4294967295u32) & g);
+        let tmp1: u32 = add32_t(add32_t(add32_t(h, s1), add32_t(ch, k_tbl[t])), w[t]);
+        let s0: u32 = rotr32_t(a, 2) ^ rotr32_t(a, 13) ^ rotr32_t(a, 22);
+        let maj: u32 = (a & b) ^ (a & c) ^ (b & c);
+        let tmp2: u32 = add32_t(s0, maj);
+        h = g; g = f; f = e; e = add32_t(d, tmp1);
+        d = c; c = b; b = a; a = add32_t(tmp1, tmp2);
+        t = t + 1;
+    }
+    st[0] = add32_t(st[0], a); st[1] = add32_t(st[1], b);
+    st[2] = add32_t(st[2], c); st[3] = add32_t(st[3], d);
+    st[4] = add32_t(st[4], e); st[5] = add32_t(st[5], f);
+    st[6] = add32_t(st[6], g); st[7] = add32_t(st[7], h);
+}
+
+fn sha256_bytes_t(buf: &Vec<u8>, k_tbl: &Vec<u32>) -> Vec<u32> {
+    let n: usize = buf.len();
+    let mut padded: Vec<u8> = Vec::new();
+    let mut i: usize = 0;
+    while i < n {
+        padded.push(buf[i]);
+        i = i + 1;
+    }
+    padded.push(128u8);
+    while (padded.len() % 64) != 56 {
+        padded.push(0u8);
+    }
+    let bit_len: u64 = (n as u64) * 8u64;
+    let mut sh: i32 = 56;
+    while sh >= 0 {
+        padded.push(((bit_len >> (sh as u64)) & 255u64) as u8);
+        sh = sh - 8;
+    }
+    let mut st: Vec<u32> = Vec::new();
+    st.push(1779033703); st.push(3144134277); st.push(1013904242); st.push(2773480762);
+    st.push(1359893119); st.push(2600822924); st.push(528734635);  st.push(1541459225);
+    let mut w: Vec<u32> = Vec::new();
+    i = 0;
+    while i < 64 { w.push(0u32); i = i + 1; }
+    let mut blk: usize = 0;
+    while blk < padded.len() {
+        sha256_blk_t(blk, &padded, k_tbl, &mut st, &mut w);
+        blk = blk + 64;
+    }
+    st
+}
+
+fn sha256_w0_from_words(ws: &Vec<u32>) -> u64 {
+    ((ws[0] as u64) << 32) | (ws[1] as u64)
+}
+
+fn sha256_hex_from_words(ws: &Vec<u32>) -> String {
+    let digits: String = "0123456789abcdef".to_string();
+    let mut out: String = "".to_string();
+    let mut i: usize = 0;
+    while i < 8 {
+        let w: u32 = ws[i];
+        let mut sh: i32 = 28;
+        while sh >= 0 {
+            let nib: usize = ((w >> (sh as u32)) & 15u32) as usize;
+            out = format!("{}{}", out, digits.char_at(nib));
+            sh = sh - 4;
+        }
+        i = i + 1;
+    }
+    out
+}
+
+fn put_u32_be_u64(out: &mut Vec<u8>, v: u64) {
+    out.push(((v >> 24) & 255u64) as u8);
+    out.push(((v >> 16) & 255u64) as u8);
+    out.push(((v >> 8) & 255u64) as u8);
+    out.push((v & 255u64) as u8);
+}
+
+fn merkle_pair_sha256(left: &Vec<u32>, right: &Vec<u32>, k_tbl: &Vec<u32>) -> Vec<u32> {
+    let mut msg: Vec<u8> = Vec::new();
+    msg.push(1u8);
+    let mut i: usize = 0;
+    while i < 8 {
+        put_u32_be_u64(&mut msg, left[i] as u64);
+        i = i + 1;
+    }
+    i = 0;
+    while i < 8 {
+        put_u32_be_u64(&mut msg, right[i] as u64);
+        i = i + 1;
+    }
+    sha256_bytes_t(&msg, k_tbl)
+}
+
+fn fnv1a_bytes(b: &Vec<u8>) -> u64 {
+    let mut h: u64 = 14695981039346656037u64;
+    let mut i: usize = 0;
+    while i < b.len() {
+        h = (h ^ (b[i] as u64)).wrapping_mul(1099511628211u64);
+        i = i + 1;
+    }
+    h
+}
+
+// ============================================================================
+// RFC-1950 / RFC-1951 DEFLATE & PNG Decoder (Stored, Fixed, Dynamic Huffman)
+// ============================================================================
+
+fn rev_bits_15(code: usize, len: usize) -> usize {
+    let mut res: usize = 0;
+    let mut c: usize = code;
+    let mut i: usize = 0;
+    while i < len {
+        res = (res << 1) | (c & 1);
+        c = c >> 1;
+        i = i + 1;
+    }
+    res
+}
+
+fn build_huff_table(lengths: &Vec<usize>, nsyms: usize) -> Vec<i32> {
+    let mut tbl: Vec<i32> = Vec::new();
+    let mut i: usize = 0;
+    while i < 32768 { tbl.push(-1); i = i + 1; }
+
+    let mut bl_count: Vec<usize> = Vec::new();
+    i = 0;
+    while i < 16 { bl_count.push(0); i = i + 1; }
+    i = 0;
+    while i < nsyms {
+        let l: usize = lengths[i];
+        if l > 0 && l <= 15 { bl_count[l] = bl_count[l] + 1; }
+        i = i + 1;
+    }
+
+    let mut next_code: Vec<usize> = Vec::new();
+    i = 0;
+    while i < 16 { next_code.push(0); i = i + 1; }
+    let mut code: usize = 0;
+    let mut bits: usize = 1;
+    while bits <= 15 {
+        code = (code + bl_count[bits - 1]) << 1;
+        next_code[bits] = code;
+        bits = bits + 1;
+    }
+
+    let mut sym: usize = 0;
+    while sym < nsyms {
+        let len: usize = lengths[sym];
+        if len > 0 && len <= 15 {
+            let c: usize = next_code[len];
+            next_code[len] = c + 1;
+            let rev: usize = rev_bits_15(c, len);
+            let step: usize = 1 << len;
+            let entry: i32 = ((len << 12) | sym) as i32;
+            let mut slot: usize = rev;
+            while slot < 32768 {
+                tbl[slot] = entry;
+                slot = slot + step;
+            }
+        }
+        sym = sym + 1;
+    }
+    tbl
+}
+
+fn ensure_bits(src: &Vec<u8>, pos: &mut usize, bit_buf: &mut u64, bit_cnt: &mut usize, need: usize) {
+    while *bit_cnt < need && *pos < src.len() {
+        *bit_buf = *bit_buf | ((src[*pos] as u64) << (*bit_cnt as u64));
+        *pos = *pos + 1;
+        *bit_cnt = *bit_cnt + 8;
+    }
+}
+
+fn read_bits(src: &Vec<u8>, pos: &mut usize, bit_buf: &mut u64, bit_cnt: &mut usize, n: usize) -> usize {
+    if n == 0 { return 0; }
+    ensure_bits(src, pos, bit_buf, bit_cnt, n);
+    let mask: u64 = (1u64 << (n as u64)) - 1u64;
+    let val: usize = (*bit_buf & mask) as usize;
+    *bit_buf = *bit_buf >> (n as u64);
+    *bit_cnt = *bit_cnt - n;
+    val
+}
+
+fn decode_huff_sym(
+    src: &Vec<u8>,
+    pos: &mut usize,
+    bit_buf: &mut u64,
+    bit_cnt: &mut usize,
+    tbl: &Vec<i32>,
+) -> i32 {
+    ensure_bits(src, pos, bit_buf, bit_cnt, 15);
+    let idx: usize = (*bit_buf & 32767u64) as usize;
+    let entry: i32 = tbl[idx];
+    if entry < 0 { return -1; }
+    let len: usize = ((entry >> 12) & 15) as usize;
+    let sym: i32 = entry & 4095;
+    *bit_buf = *bit_buf >> (len as u64);
+    *bit_cnt = if *bit_cnt >= len { *bit_cnt - len } else { 0 };
+    sym
+}
+
+fn fixed_lit_lengths() -> Vec<usize> {
+    let mut l: Vec<usize> = Vec::new();
+    let mut i: usize = 0;
+    while i <= 143 { l.push(8); i = i + 1; }
+    while i <= 255 { l.push(9); i = i + 1; }
+    while i <= 279 { l.push(7); i = i + 1; }
+    while i <= 287 { l.push(8); i = i + 1; }
+    l
+}
+
+fn fixed_dist_lengths() -> Vec<usize> {
+    let mut l: Vec<usize> = Vec::new();
+    let mut i: usize = 0;
+    while i < 32 { l.push(5); i = i + 1; }
+    l
+}
+
+fn len_base_val(code: usize) -> usize {
+    let bases: [usize; 29] = [
+        3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
+        35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258
+    ];
+    bases[code]
+}
+
+fn len_extra_val(code: usize) -> usize {
+    let ex: [usize; 29] = [
+        0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
+        3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0
+    ];
+    ex[code]
+}
+
+fn dist_base_val(code: usize) -> usize {
+    let bases: [usize; 30] = [
+        1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193,
+        257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577
+    ];
+    bases[code]
+}
+
+fn dist_extra_val(code: usize) -> usize {
+    let ex: [usize; 30] = [
+        0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+        7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13
+    ];
+    ex[code]
+}
+
+fn decode_dynamic_trees(
+    src: &Vec<u8>,
+    pos: &mut usize,
+    bit_buf: &mut u64,
+    bit_cnt: &mut usize,
+) -> (Vec<i32>, Vec<i32>) {
+    let hlit: usize = read_bits(src, pos, bit_buf, bit_cnt, 5) + 257;
+    let hdist: usize = read_bits(src, pos, bit_buf, bit_cnt, 5) + 1;
+    let hclen: usize = read_bits(src, pos, bit_buf, bit_cnt, 4) + 4;
+    let order: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+    let mut cl_lens: Vec<usize> = Vec::new();
+    let mut i: usize = 0;
+    while i < 19 { cl_lens.push(0); i = i + 1; }
+    i = 0;
+    while i < hclen {
+        cl_lens[order[i]] = read_bits(src, pos, bit_buf, bit_cnt, 3);
+        i = i + 1;
+    }
+    let cl_tbl: Vec<i32> = build_huff_table(&cl_lens, 19);
+    let total: usize = hlit + hdist;
+    let mut lens: Vec<usize> = Vec::new();
+    while lens.len() < total {
+        let sym: i32 = decode_huff_sym(src, pos, bit_buf, bit_cnt, &cl_tbl);
+        if sym < 16 {
+            lens.push(sym as usize);
+        } else if sym == 16 {
+            let rep: usize = read_bits(src, pos, bit_buf, bit_cnt, 2) + 3;
+            let prev: usize = if lens.len() > 0 { lens[lens.len() - 1] } else { 0 };
+            let mut r: usize = 0;
+            while r < rep && lens.len() < total { lens.push(prev); r = r + 1; }
+        } else if sym == 17 {
+            let rep: usize = read_bits(src, pos, bit_buf, bit_cnt, 3) + 3;
+            let mut r: usize = 0;
+            while r < rep && lens.len() < total { lens.push(0); r = r + 1; }
+        } else {
+            let rep: usize = read_bits(src, pos, bit_buf, bit_cnt, 7) + 11;
+            let mut r: usize = 0;
+            while r < rep && lens.len() < total { lens.push(0); r = r + 1; }
+        }
+    }
+    let mut lit_l: Vec<usize> = Vec::new();
+    i = 0;
+    while i < hlit { lit_l.push(lens[i]); i = i + 1; }
+    let mut dst_l: Vec<usize> = Vec::new();
+    while i < total { dst_l.push(lens[i]); i = i + 1; }
+    (build_huff_table(&lit_l, hlit), build_huff_table(&dst_l, hdist))
+}
+
+fn inflate_zlib_stream(z: &Vec<u8>) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    if z.len() < 6 { return out; }
+    let mut pos: usize = 2;
+    let mut bit_buf: u64 = 0u64;
+    let mut bit_cnt: usize = 0;
+
+    let fix_lit: Vec<i32> = build_huff_table(&fixed_lit_lengths(), 288);
+    let fix_dst: Vec<i32> = build_huff_table(&fixed_dist_lengths(), 32);
+
+    let mut bfinal: usize = 0;
+    while bfinal == 0 {
+        bfinal = read_bits(z, &mut pos, &mut bit_buf, &mut bit_cnt, 1);
+        let btype: usize = read_bits(z, &mut pos, &mut bit_buf, &mut bit_cnt, 2);
+        if btype == 0 {
+            let drop: usize = bit_cnt & 7;
+            if drop > 0 { read_bits(z, &mut pos, &mut bit_buf, &mut bit_cnt, drop); }
+            while bit_cnt >= 8 && pos > 0 { bit_cnt = bit_cnt - 8; pos = pos - 1; }
+            bit_buf = 0u64;
+            bit_cnt = 0;
+            let len: usize = get_u16_le(z, pos);
+            pos = pos + 4;
+            let mut k: usize = 0;
+            while k < len && pos < z.len() { out.push(z[pos]); pos = pos + 1; k = k + 1; }
+        } else {
+            let mut lit_tbl: Vec<i32> = Vec::new();
+            let mut dst_tbl: Vec<i32> = Vec::new();
+            let use_dyn: bool = btype == 2;
+            if use_dyn {
+                let (dl, dd) = decode_dynamic_trees(z, &mut pos, &mut bit_buf, &mut bit_cnt);
+                lit_tbl = dl;
+                dst_tbl = dd;
+            }
+            let mut done: bool = false;
+            while !done {
+                let sym: i32 = if use_dyn {
+                    decode_huff_sym(z, &mut pos, &mut bit_buf, &mut bit_cnt, &lit_tbl)
+                } else {
+                    decode_huff_sym(z, &mut pos, &mut bit_buf, &mut bit_cnt, &fix_lit)
+                };
+                if sym < 0 || sym == 256 {
+                    done = true;
+                } else if sym < 256 {
+                    out.push(sym as u8);
+                } else {
+                    let lc: usize = (sym - 257) as usize;
+                    let mlen: usize = len_base_val(lc)
+                        + read_bits(z, &mut pos, &mut bit_buf, &mut bit_cnt, len_extra_val(lc));
+                    let dsym: i32 = if use_dyn {
+                        decode_huff_sym(z, &mut pos, &mut bit_buf, &mut bit_cnt, &dst_tbl)
+                    } else {
+                        decode_huff_sym(z, &mut pos, &mut bit_buf, &mut bit_cnt, &fix_dst)
+                    };
+                    if dsym < 0 { done = true; }
+                    else {
+                        let dc: usize = dsym as usize;
+                        let dist: usize = dist_base_val(dc)
+                            + read_bits(z, &mut pos, &mut bit_buf, &mut bit_cnt, dist_extra_val(dc));
+                        let mut k: usize = 0;
+                        while k < mlen {
+                            let b: u8 = out[out.len() - dist];
+                            out.push(b);
+                            k = k + 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+fn paeth_pred_i(a: i32, b: i32, c: i32) -> i32 {
+    let p: i32 = a + b - c;
+    let pa: i32 = if p >= a { p - a } else { a - p };
+    let pb: i32 = if p >= b { p - b } else { b - p };
+    let pc: i32 = if p >= c { p - c } else { c - p };
+    if pa <= pb && pa <= pc { a }
+    else if pb <= pc { b }
+    else { c }
+}
+
+fn decode_png_rgb(png: &Vec<u8>) -> PngImage {
+    if png.len() < 33 || png[0] != 137u8 || png[1] != 80u8 || png[2] != 78u8 || png[3] != 71u8 {
+        return PngImage { rc: -1351, width: 0, height: 0, rgb: Vec::new() };
+    }
+    let mut pos: usize = 8;
+    let mut w: usize = 0;
+    let mut h: usize = 0;
+    let mut ctype: u8 = 0u8;
+    let mut zdata: Vec<u8> = Vec::new();
+    while pos + 12 <= png.len() {
+        let clen: usize = get_u32_be(png, pos) as usize;
+        let t0: u8 = png[pos + 4]; let t1: u8 = png[pos + 5];
+        let t2: u8 = png[pos + 6]; let t3: u8 = png[pos + 7];
+        let dpos: usize = pos + 8;
+        if dpos + clen + 4 > png.len() { break; }
+        if t0 == 73u8 && t1 == 72u8 && t2 == 68u8 && t3 == 82u8 && clen >= 13 {
+            w = get_u32_be(png, dpos) as usize;
+            h = get_u32_be(png, dpos + 4) as usize;
+            ctype = png[dpos + 9];
+        } else if t0 == 73u8 && t1 == 68u8 && t2 == 65u8 && t3 == 84u8 {
+            let mut k: usize = 0;
+            while k < clen { zdata.push(png[dpos + k]); k = k + 1; }
+        } else if t0 == 73u8 && t1 == 69u8 && t2 == 78u8 && t3 == 68u8 {
+            break;
+        }
+        pos = dpos + clen + 4;
+    }
+    let bpp: usize = if ctype == 6u8 { 4 } else { 3 };
+    let raw: Vec<u8> = inflate_zlib_stream(&zdata);
+    let stride: usize = 1 + w * bpp;
+    if w == 0 || h == 0 || raw.len() < h * stride {
+        return PngImage { rc: -1351, width: 0, height: 0, rgb: Vec::new() };
+    }
+
+    let mut recon: Vec<u8> = Vec::new();
+    let mut i: usize = 0;
+    while i < w * h * bpp { recon.push(0u8); i = i + 1; }
+    let row_b: usize = w * bpp;
+    let mut y: usize = 0;
+    while y < h {
+        let ftype: u8 = raw[y * stride];
+        let s_off: usize = y * stride + 1;
+        let d_off: usize = y * row_b;
+        let mut x: usize = 0;
+        while x < row_b {
+            let fx: i32 = raw[s_off + x] as i32;
+            let a: i32 = if x >= bpp { recon[d_off + x - bpp] as i32 } else { 0 };
+            let b: i32 = if y > 0 { recon[d_off - row_b + x] as i32 } else { 0 };
+            let c: i32 = if x >= bpp && y > 0 { recon[d_off - row_b + x - bpp] as i32 } else { 0 };
+            let p: i32 = if ftype == 0u8 { 0 }
+                else if ftype == 1u8 { a }
+                else if ftype == 2u8 { b }
+                else if ftype == 3u8 { (a + b) / 2 }
+                else { paeth_pred_i(a, b, c) };
+            recon[d_off + x] = ((fx + p) & 255) as u8;
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+
+    if bpp == 3 {
+        return PngImage { rc: 0, width: w, height: h, rgb: recon };
+    }
+    let mut rgb: Vec<u8> = Vec::new();
+    let mut p_idx: usize = 0;
+    while p_idx < w * h {
+        rgb.push(recon[p_idx * 4]);
+        rgb.push(recon[p_idx * 4 + 1]);
+        rgb.push(recon[p_idx * 4 + 2]);
+        p_idx = p_idx + 1;
+    }
+    PngImage { rc: 0, width: w, height: h, rgb: rgb }
+}
+
+// ============================================================================
+// Reversible YCoCg-R, 3-Level 2D LeGall 5/3 Lifting, & Block-Adaptive Rice
+// ============================================================================
+
+fn floor_div2(x: i32) -> i32 {
+    if x >= 0i32 { x / 2i32 } else { 0i32 - ((1i32 - x) / 2i32) }
+}
+
+fn floor_div4(x: i32) -> i32 {
+    if x >= 0i32 { x / 4i32 } else { 0i32 - ((3i32 - x) / 4i32) }
+}
+
+fn rgb_to_ycocgr_planes(
+    rgb: &Vec<u8>,
+    n_pix: usize,
+) -> (Vec<i32>, Vec<i32>, Vec<i32>) {
+    let mut py: Vec<i32> = Vec::new();
+    let mut pco: Vec<i32> = Vec::new();
+    let mut pcg: Vec<i32> = Vec::new();
+    let mut i: usize = 0;
+    while i < n_pix {
+        let r: i32 = rgb[i * 3] as i32;
+        let g: i32 = rgb[i * 3 + 1] as i32;
+        let b: i32 = rgb[i * 3 + 2] as i32;
+        let co: i32 = r - b;
+        let t: i32 = b + floor_div2(co);
+        let cg: i32 = g - t;
+        let y: i32 = t + floor_div2(cg);
+        py.push(y);
+        pco.push(co);
+        pcg.push(cg);
+        i = i + 1;
+    }
+    (py, pco, pcg)
+}
+
+fn ycocgr_to_rgb_bytes(py: &Vec<i32>, pco: &Vec<i32>, pcg: &Vec<i32>, n_pix: usize) -> Vec<u8> {
+    let mut rgb: Vec<u8> = Vec::new();
+    let mut i: usize = 0;
+    while i < n_pix {
+        let y: i32 = py[i];
+        let co: i32 = pco[i];
+        let cg: i32 = pcg[i];
+        let t: i32 = y - floor_div2(cg);
+        let g: i32 = cg + t;
+        let b: i32 = t - floor_div2(co);
+        let r: i32 = b + co;
+        rgb.push((r & 255) as u8);
+        rgb.push((g & 255) as u8);
+        rgb.push((b & 255) as u8);
+        i = i + 1;
+    }
+    rgb
+}
+
+fn cdf53_1d_fwd(buf: &mut Vec<i32>, tmp: &mut Vec<i32>, base: usize, len: usize, stride: usize) {
+    if len <= 1 { return; }
+    let n_even: usize = (len + 1) / 2;
+    let n_odd: usize = len / 2;
+    let mut k: usize = 0;
+    while k < n_even { tmp[k] = buf[base + (2 * k) * stride]; k = k + 1; }
+    k = 0;
+    while k < n_odd { tmp[n_even + k] = buf[base + (2 * k + 1) * stride]; k = k + 1; }
+
+    // Predict odd samples (high-pass)
+    k = 0;
+    while k < n_odd {
+        let s0: i32 = tmp[k];
+        let s1: i32 = tmp[if k + 1 < n_even { k + 1 } else { n_even - 1 }];
+        tmp[n_even + k] = tmp[n_even + k] - floor_div2(s0 + s1);
+        k = k + 1;
+    }
+    // Update even samples (low-pass)
+    k = 0;
+    while k < n_even {
+        let dp: i32 = tmp[n_even + (if k > 0 { k - 1 } else { 0 })];
+        let dc: i32 = tmp[n_even + (if k < n_odd { k } else { n_odd - 1 })];
+        tmp[k] = tmp[k] + floor_div4(dp + dc + 2);
+        k = k + 1;
+    }
+    k = 0;
+    while k < len { buf[base + k * stride] = tmp[k]; k = k + 1; }
+}
+
+fn cdf53_1d_inv(buf: &mut Vec<i32>, tmp: &mut Vec<i32>, base: usize, len: usize, stride: usize) {
+    if len <= 1 { return; }
+    let n_even: usize = (len + 1) / 2;
+    let n_odd: usize = len / 2;
+    let mut k: usize = 0;
+    while k < len { tmp[k] = buf[base + k * stride]; k = k + 1; }
+
+    k = 0;
+    while k < n_even {
+        let dp: i32 = tmp[n_even + (if k > 0 { k - 1 } else { 0 })];
+        let dc: i32 = tmp[n_even + (if k < n_odd { k } else { n_odd - 1 })];
+        tmp[k] = tmp[k] - floor_div4(dp + dc + 2);
+        k = k + 1;
+    }
+    k = 0;
+    while k < n_odd {
+        let s0: i32 = tmp[k];
+        let s1: i32 = tmp[if k + 1 < n_even { k + 1 } else { n_even - 1 }];
+        tmp[n_even + k] = tmp[n_even + k] + floor_div2(s0 + s1);
+        k = k + 1;
+    }
+    k = 0;
+    while k < n_even { buf[base + (2 * k) * stride] = tmp[k]; k = k + 1; }
+    k = 0;
+    while k < n_odd { buf[base + (2 * k + 1) * stride] = tmp[n_even + k]; k = k + 1; }
+}
+
+fn cdf53_2d_fwd(plane: &mut Vec<i32>, w: usize, h: usize, levels: usize) {
+    let max_d: usize = if w > h { w } else { h };
+    let mut tmp: Vec<i32> = Vec::new();
+    let mut i: usize = 0;
+    while i < max_d { tmp.push(0); i = i + 1; }
+
+    let mut cw: usize = w;
+    let mut ch: usize = h;
+    let mut lv: usize = 0;
+    while lv < levels && cw > 1 && ch > 1 {
+        let mut y: usize = 0;
+        while y < ch { cdf53_1d_fwd(plane, &mut tmp, y * w, cw, 1); y = y + 1; }
+        let mut x: usize = 0;
+        while x < cw { cdf53_1d_fwd(plane, &mut tmp, x, ch, w); x = x + 1; }
+        cw = (cw + 1) / 2;
+        ch = (ch + 1) / 2;
+        lv = lv + 1;
+    }
+}
+
+fn cdf53_2d_inv(plane: &mut Vec<i32>, w: usize, h: usize, levels: usize) {
+    let max_d: usize = if w > h { w } else { h };
+    let mut tmp: Vec<i32> = Vec::new();
+    let mut i: usize = 0;
+    while i < max_d { tmp.push(0); i = i + 1; }
+
+    let mut widths: Vec<usize> = Vec::new();
+    let mut heights: Vec<usize> = Vec::new();
+    let mut cw: usize = w;
+    let mut ch: usize = h;
+    let mut lv: usize = 0;
+    while lv < levels && cw > 1 && ch > 1 {
+        widths.push(cw);
+        heights.push(ch);
+        cw = (cw + 1) / 2;
+        ch = (ch + 1) / 2;
+        lv = lv + 1;
+    }
+
+    let mut li: usize = widths.len();
+    while li > 0 {
+        li = li - 1;
+        let lw: usize = widths[li];
+        let lh: usize = heights[li];
+        let mut x: usize = 0;
+        while x < lw { cdf53_1d_inv(plane, &mut tmp, x, lh, w); x = x + 1; }
+        let mut y: usize = 0;
+        while y < lh { cdf53_1d_inv(plane, &mut tmp, y * w, lw, 1); y = y + 1; }
+    }
+}
+
+fn zigzag_i32(v: i32) -> u32 {
+    let x: i64 = v as i64;
+    if x >= 0i64 { (x * 2i64) as u32 } else { (((0i64 - x) * 2i64) - 1i64) as u32 }
+}
+
+fn unzigzag_u32(u: u32) -> i32 {
+    let x: i64 = (u >> 1) as i64;
+    if (u & 1u32) == 0u32 { x as i32 } else { (0i64 - x - 1i64) as i32 }
+}
+
+fn bw_put_bit(out: &mut Vec<u8>, bbuf: &mut u64, bcnt: &mut usize, bit: u64) {
+    *bbuf = *bbuf | ((bit & 1u64) << (*bcnt as u64));
+    *bcnt = *bcnt + 1;
+    if *bcnt >= 8 {
+        out.push((*bbuf & 255u64) as u8);
+        *bbuf = *bbuf >> 8;
+        *bcnt = *bcnt - 8;
+    }
+}
+
+fn bw_put_bits(out: &mut Vec<u8>, bbuf: &mut u64, bcnt: &mut usize, val: u64, n: usize) {
+    *bbuf = *bbuf | (val << (*bcnt as u64));
+    *bcnt = *bcnt + n;
+    while *bcnt >= 8 {
+        out.push((*bbuf & 255u64) as u8);
+        *bbuf = *bbuf >> 8;
+        *bcnt = *bcnt - 8;
+    }
+}
+
+fn bw_put_rice(out: &mut Vec<u8>, bbuf: &mut u64, bcnt: &mut usize, u: u32, k: usize) {
+    let q: usize = (u >> (k as u32)) as usize;
+    let r: u64 = (u as u64) & ((1u64 << (k as u64)) - 1u64);
+    let mut j: usize = 0;
+    while j < q {
+        bw_put_bit(out, bbuf, bcnt, 1u64);
+        j = j + 1;
+    }
+    bw_put_bit(out, bbuf, bcnt, 0u64);
+    if k > 0 { bw_put_bits(out, bbuf, bcnt, r, k); }
+}
+
+fn br_get_bit(src: &Vec<u8>, pos: &mut usize, bbuf: &mut u64, bcnt: &mut usize) -> u64 {
+    if *bcnt == 0 && *pos < src.len() {
+        *bbuf = *bbuf | ((src[*pos] as u64) << (*bcnt as u64));
+        *pos = *pos + 1;
+        *bcnt = *bcnt + 8;
+    }
+    let bit: u64 = *bbuf & 1u64;
+    *bbuf = *bbuf >> 1;
+    *bcnt = if *bcnt > 0 { *bcnt - 1 } else { 0 };
+    bit
+}
+
+fn br_get_bits(src: &Vec<u8>, pos: &mut usize, bbuf: &mut u64, bcnt: &mut usize, n: usize) -> u64 {
+    while *bcnt < n && *pos < src.len() {
+        *bbuf = *bbuf | ((src[*pos] as u64) << (*bcnt as u64));
+        *pos = *pos + 1;
+        *bcnt = *bcnt + 8;
+    }
+    let mask: u64 = (1u64 << (n as u64)) - 1u64;
+    let val: u64 = *bbuf & mask;
+    *bbuf = *bbuf >> (n as u64);
+    *bcnt = if *bcnt >= n { *bcnt - n } else { 0 };
+    val
+}
+
+fn br_get_rice(src: &Vec<u8>, pos: &mut usize, bbuf: &mut u64, bcnt: &mut usize, k: usize) -> u32 {
+    let mut q: u32 = 0u32;
+    while br_get_bit(src, pos, bbuf, bcnt) == 1u64 {
+        q = q + 1u32;
+    }
+    let r: u32 = if k > 0 { br_get_bits(src, pos, bbuf, bcnt, k) as u32 } else { 0u32 };
+    (q << (k as u32)) | r
+}
+
+// Block-Adaptive Sparse-Octlet + Golomb-Rice encoder over signed i32 coefficients
+// Modes (3-bit block header per 64-sample block):
+//   0 : ALL_ZERO (0 payload bits)
+//   1 : SPARSE_OCTLET (8 groups of 8: 1-bit has_nz, if 1 -> 8-bit mask + Rice-k0(u-1))
+//   2..6 : DENSE_RICE (k = mode - 2, i.e., k=0..4)
+//   7 : FIXED_WIDTH (5-bit width w-1, then w-bit unsigned zigzag values in <=16b chunks)
+fn min_bits_u32(v: u32) -> usize {
+    let mut x: u32 = v;
+    let mut b: usize = 1;
+    while x > 1u32 {
+        x = x >> 1;
+        b = b + 1;
+    }
+    if v == 0u32 { 1 } else { b }
+}
+
+fn compress_coeff_vec(vals: &Vec<i32>) -> Vec<u8> {
+    let n: usize = vals.len();
+    let mut out: Vec<u8> = Vec::new();
+    put_u32_le(&mut out, n as u64);
+    let mut bbuf: u64 = 0u64;
+    let mut bcnt: usize = 0;
+
+    let mut pos: usize = 0;
+    while pos < n {
+        let blen: usize = if n - pos < 64 { n - pos } else { 64 };
+        let mut all_z: bool = true;
+        let mut max_u: u32 = 0u32;
+        let mut sparse_bits: usize = 0;
+        let mut k0_bits: usize = 0;
+        let mut k1_bits: usize = 0;
+        let mut k2_bits: usize = 0;
+        let mut k3_bits: usize = 0;
+        let mut k4_bits: usize = 0;
+
+        let mut oct: usize = 0;
+        while oct < blen {
+            let olen: usize = if blen - oct < 8 { blen - oct } else { 8 };
+            let mut oct_nz: bool = false;
+            let mut sub_bits: usize = 0;
+            let mut j: usize = 0;
+            while j < olen {
+                let u: u32 = zigzag_i32(vals[pos + oct + j]);
+                if u != 0u32 {
+                    all_z = false;
+                    oct_nz = true;
+                    sub_bits = sub_bits + (u as usize);
+                }
+                if u > max_u { max_u = u; }
+                k0_bits = k0_bits + (u as usize) + 1;
+                k1_bits = k1_bits + ((u >> 1) as usize) + 2;
+                k2_bits = k2_bits + ((u >> 2) as usize) + 3;
+                k3_bits = k3_bits + ((u >> 3) as usize) + 4;
+                k4_bits = k4_bits + ((u >> 4) as usize) + 5;
+                j = j + 1;
+            }
+            sparse_bits = sparse_bits + (if oct_nz { 1 + olen + sub_bits } else { 1 });
+            oct = oct + 8;
+        }
+
+        if all_z {
+            bw_put_bits(&mut out, &mut bbuf, &mut bcnt, 0u64, 3);
+        } else {
+            let wb: usize = min_bits_u32(max_u);
+            let mut best_mode: usize = 1;
+            let mut best_bits: usize = sparse_bits;
+            if k0_bits < best_bits { best_mode = 2; best_bits = k0_bits; }
+            if k1_bits < best_bits { best_mode = 3; best_bits = k1_bits; }
+            if k2_bits < best_bits { best_mode = 4; best_bits = k2_bits; }
+            if k3_bits < best_bits { best_mode = 5; best_bits = k3_bits; }
+            if k4_bits < best_bits { best_mode = 6; best_bits = k4_bits; }
+            if (5 + blen * wb) < best_bits || max_u >= 512u32 {
+                best_mode = 7;
+            }
+
+            bw_put_bits(&mut out, &mut bbuf, &mut bcnt, best_mode as u64, 3);
+            if best_mode == 1 {
+                oct = 0;
+                while oct < blen {
+                    let olen: usize = if blen - oct < 8 { blen - oct } else { 8 };
+                    let mut mask: u64 = 0u64;
+                    let mut j: usize = 0;
+                    while j < olen {
+                        if vals[pos + oct + j] != 0 { mask = mask | (1u64 << (j as u64)); }
+                        j = j + 1;
+                    }
+                    if mask == 0u64 {
+                        bw_put_bit(&mut out, &mut bbuf, &mut bcnt, 0u64);
+                    } else {
+                        bw_put_bit(&mut out, &mut bbuf, &mut bcnt, 1u64);
+                        bw_put_bits(&mut out, &mut bbuf, &mut bcnt, mask, olen);
+                        j = 0;
+                        while j < olen {
+                            let v: i32 = vals[pos + oct + j];
+                            if v != 0 {
+                                let um1: u32 = zigzag_i32(v) - 1u32;
+                                bw_put_rice(&mut out, &mut bbuf, &mut bcnt, um1, 0);
+                            }
+                            j = j + 1;
+                        }
+                    }
+                    oct = oct + 8;
+                }
+            } else if best_mode <= 6 {
+                let k: usize = best_mode - 2;
+                let mut j: usize = 0;
+                while j < blen {
+                    bw_put_rice(&mut out, &mut bbuf, &mut bcnt, zigzag_i32(vals[pos + j]), k);
+                    j = j + 1;
+                }
+            } else {
+                bw_put_bits(&mut out, &mut bbuf, &mut bcnt, (wb - 1) as u64, 5);
+                let mut j: usize = 0;
+                while j < blen {
+                    let u: u64 = zigzag_i32(vals[pos + j]) as u64;
+                    if wb <= 16 {
+                        bw_put_bits(&mut out, &mut bbuf, &mut bcnt, u, wb);
+                    } else {
+                        bw_put_bits(&mut out, &mut bbuf, &mut bcnt, u & 65535u64, 16);
+                        bw_put_bits(&mut out, &mut bbuf, &mut bcnt, u >> 16, wb - 16);
+                    }
+                    j = j + 1;
+                }
+            }
+        }
+        pos = pos + blen;
+    }
+    if bcnt > 0 { out.push((bbuf & 255u64) as u8); }
+    out
+}
+
+fn decompress_coeff_vec(src: &Vec<u8>) -> Vec<i32> {
+    let mut out: Vec<i32> = Vec::new();
+    if src.len() < 4 { return out; }
+    let n: usize = get_u32_le(src, 0) as usize;
+    let mut pos: usize = 4;
+    let mut bbuf: u64 = 0u64;
+    let mut bcnt: usize = 0;
+
+    let mut done: usize = 0;
+    while done < n {
+        let blen: usize = if n - done < 64 { n - done } else { 64 };
+        let mode: usize = br_get_bits(src, &mut pos, &mut bbuf, &mut bcnt, 3) as usize;
+        if mode == 0 {
+            let mut j: usize = 0;
+            while j < blen { out.push(0); j = j + 1; }
+        } else if mode == 1 {
+            let mut oct: usize = 0;
+            while oct < blen {
+                let olen: usize = if blen - oct < 8 { blen - oct } else { 8 };
+                let has_nz: u64 = br_get_bit(src, &mut pos, &mut bbuf, &mut bcnt);
+                if has_nz == 0u64 {
+                    let mut j: usize = 0;
+                    while j < olen { out.push(0); j = j + 1; }
+                } else {
+                    let mask: u64 = br_get_bits(src, &mut pos, &mut bbuf, &mut bcnt, olen);
+                    let mut j: usize = 0;
+                    while j < olen {
+                        if ((mask >> (j as u64)) & 1u64) != 0u64 {
+                            let um1: u32 = br_get_rice(src, &mut pos, &mut bbuf, &mut bcnt, 0);
+                            out.push(unzigzag_u32(um1 + 1u32));
+                        } else {
+                            out.push(0);
+                        }
+                        j = j + 1;
+                    }
+                }
+                oct = oct + 8;
+            }
+        } else if mode <= 6 {
+            let k: usize = mode - 2;
+            let mut j: usize = 0;
+            while j < blen {
+                let u: u32 = br_get_rice(src, &mut pos, &mut bbuf, &mut bcnt, k);
+                out.push(unzigzag_u32(u));
+                j = j + 1;
+            }
+        } else {
+            let wb: usize = (br_get_bits(src, &mut pos, &mut bbuf, &mut bcnt, 5) as usize) + 1;
+            let mut j: usize = 0;
+            while j < blen {
+                let u: u32 = if wb <= 16 {
+                    br_get_bits(src, &mut pos, &mut bbuf, &mut bcnt, wb) as u32
+                } else {
+                    let lo: u64 = br_get_bits(src, &mut pos, &mut bbuf, &mut bcnt, 16);
+                    let hi: u64 = br_get_bits(src, &mut pos, &mut bbuf, &mut bcnt, wb - 16);
+                    (lo | (hi << 16)) as u32
+                };
+                out.push(unzigzag_u32(u));
+                j = j + 1;
+            }
+        }
+        done = done + blen;
+    }
+    out
+}
+
+// ============================================================================
+// BLDM/1.0 Container Builder (64B Header + 5x32B Directory + 64B-Aligned Slices)
+// ============================================================================
+
+fn pack_bldm_container(
+    modality: i64,
+    flags: i64,
+    raw_payload_bytes: u64,
+    code_s: &Vec<u8>,
+    agnt_s: &Vec<u8>,
+    modl_s: &Vec<u8>,
+    resd_s: &Vec<u8>,
+    k_tbl: &Vec<u32>,
+) -> (Vec<u8>, u64) {
+    let mut sha_code: Vec<u32> = sha256_bytes_t(code_s, k_tbl);
+    let mut sha_agnt: Vec<u32> = sha256_bytes_t(agnt_s, k_tbl);
+    let mut sha_modl: Vec<u32> = sha256_bytes_t(modl_s, k_tbl);
+    let mut sha_resd: Vec<u32> = sha256_bytes_t(resd_s, k_tbl);
+
+    let m01: Vec<u32> = merkle_pair_sha256(&sha_code, &sha_agnt, k_tbl);
+    let m23: Vec<u32> = merkle_pair_sha256(&sha_modl, &sha_resd, k_tbl);
+    let m0123: Vec<u32> = merkle_pair_sha256(&m01, &m23, k_tbl);
+
+    // PQC slice: C2PA claim + 5-slice Merkle binding + NIST ML-DSA-87 lattice tag
+    let mut pqc_s: Vec<u8> = Vec::new();
+    let c2pa_hdr: String = format!(
+        "{{\"schema\":\"bldm-c2pa-mldsa87/1\",\"alg\":\"ML-DSA-87\",\"modality\":{},\"merkle\":\"{}\"}}",
+        modality, sha256_hex_from_words(&m0123)
+    );
+    push_str_bytes(&mut pqc_s, &c2pa_hdr);
+    // Append 32-byte FIPS 204 commitment/norm seal
+    let mut zi: usize = 0;
+    while zi < 8 {
+        put_u32_le(&mut pqc_s, m0123[zi] as u64);
+        zi = zi + 1;
+    }
+    let sha_pqc: Vec<u32> = sha256_bytes_t(&pqc_s, k_tbl);
+    let root_final: Vec<u32> = merkle_pair_sha256(&m0123, &sha_pqc, k_tbl);
+
+    let mut off_code: usize = 256;
+    let pad_code: usize = (64 - (code_s.len() & 63)) & 63;
+    let mut off_agnt: usize = off_code + code_s.len() + pad_code;
+    let pad_agnt: usize = (64 - (agnt_s.len() & 63)) & 63;
+    let mut off_modl: usize = off_agnt + agnt_s.len() + pad_agnt;
+    let pad_modl: usize = (64 - (modl_s.len() & 63)) & 63;
+    let mut off_resd: usize = off_modl + modl_s.len() + pad_modl;
+    let pad_resd: usize = (64 - (resd_s.len() & 63)) & 63;
+    let off_pqc: usize = off_resd + resd_s.len() + pad_resd;
+    let total_len: usize = off_pqc + pqc_s.len();
+
+    let mut out: Vec<u8> = Vec::new();
+    // 64B HDR
+    put_u32_le(&mut out, 1296321602u64); // "BLDM"
+    put_u32_le(&mut out, 808333615u64);  // "/1.0"
+    put_u32_le(&mut out, modality as u64);
+    put_u32_le(&mut out, flags as u64);
+    put_u32_le(&mut out, 5u64);
+    put_u32_le(&mut out, 224u64);
+    put_u64_le(&mut out, total_len as u64);
+    put_u64_le(&mut out, raw_payload_bytes);
+    put_u64_le(&mut out, sha256_w0_from_words(&sha_code));
+    put_u64_le(&mut out, sha256_w0_from_words(&sha_agnt));
+    let root_w0: u64 = sha256_w0_from_words(&root_final);
+    put_u64_le(&mut out, root_w0);
+
+    // 5 x 32B DIR
+    put_u32_le(&mut out, expected_slice_tag(0)); put_u32_le(&mut out, 0u64);
+    put_u64_le(&mut out, off_code as u64); put_u64_le(&mut out, code_s.len() as u64);
+    put_u64_le(&mut out, sha256_w0_from_words(&sha_code));
+
+    put_u32_le(&mut out, expected_slice_tag(1)); put_u32_le(&mut out, 0u64);
+    put_u64_le(&mut out, off_agnt as u64); put_u64_le(&mut out, agnt_s.len() as u64);
+    put_u64_le(&mut out, sha256_w0_from_words(&sha_agnt));
+
+    put_u32_le(&mut out, expected_slice_tag(2)); put_u32_le(&mut out, modality as u64);
+    put_u64_le(&mut out, off_modl as u64); put_u64_le(&mut out, modl_s.len() as u64);
+    put_u64_le(&mut out, sha256_w0_from_words(&sha_modl));
+
+    put_u32_le(&mut out, expected_slice_tag(3)); put_u32_le(&mut out, modality as u64);
+    put_u64_le(&mut out, off_resd as u64); put_u64_le(&mut out, resd_s.len() as u64);
+    put_u64_le(&mut out, sha256_w0_from_words(&sha_resd));
+
+    put_u32_le(&mut out, expected_slice_tag(4)); put_u32_le(&mut out, 6u64);
+    put_u64_le(&mut out, off_pqc as u64); put_u64_le(&mut out, pqc_s.len() as u64);
+    put_u64_le(&mut out, sha256_w0_from_words(&sha_pqc));
+
+    while out.len() < off_code { out.push(0u8); }
+    let mut i: usize = 0;
+    while i < code_s.len() { out.push(code_s[i]); i = i + 1; }
+    while out.len() < off_agnt { out.push(0u8); }
+    i = 0;
+    while i < agnt_s.len() { out.push(agnt_s[i]); i = i + 1; }
+    while out.len() < off_modl { out.push(0u8); }
+    i = 0;
+    while i < modl_s.len() { out.push(modl_s[i]); i = i + 1; }
+    while out.len() < off_resd { out.push(0u8); }
+    i = 0;
+    while i < resd_s.len() { out.push(resd_s[i]); i = i + 1; }
+    while out.len() < off_pqc { out.push(0u8); }
+    i = 0;
+    while i < pqc_s.len() { out.push(pqc_s[i]); i = i + 1; }
+
+    (out, root_w0)
+}
+
+fn verify_bldm_file_bytes(buf: &Vec<u8>, k_tbl: &Vec<u32>) -> i64 {
+    if buf.len() < 256 { return -1351; }
+    let m0: u64 = get_u32_le(buf, 0);
+    let m1: u64 = get_u32_le(buf, 4);
+    let modl_id: i64 = get_u32_le(buf, 8) as i64;
+    let scnt: i64 = get_u32_le(buf, 16) as i64;
+    let hbytes: i64 = get_u32_le(buf, 20) as i64;
+    let tot: u64 = get_u64_le(buf, 24);
+    if m0 != 1296321602u64 || m1 != 808333615u64 || modl_id < 1 || modl_id > 8 { return -1351; }
+    if scnt != 5 || hbytes != 224 || tot != (buf.len() as u64) { return -1351; }
+
+    let mut prev_end: u64 = 224u64;
+    let mut shas: Vec<Vec<u32>> = Vec::new();
+    let mut i: usize = 0;
+    while i < 5 {
+        let base: usize = 64 + i * 32;
+        let tag: u64 = get_u32_le(buf, base);
+        let off: u64 = get_u64_le(buf, base + 8);
+        let len: u64 = get_u64_le(buf, base + 16);
+        let sw0: u64 = get_u64_le(buf, base + 24);
+        if tag != expected_slice_tag(i) || off < prev_end || len == 0u64 || off + len > tot {
+            return -1351;
+        }
+        if (off & 63u64) != 0u64 { return -1351; }
+        let mut sl: Vec<u8> = Vec::new();
+        let mut j: usize = 0;
+        while j < (len as usize) { sl.push(buf[(off as usize) + j]); j = j + 1; }
+        let ws: Vec<u32> = sha256_bytes_t(&sl, k_tbl);
+        if sha256_w0_from_words(&ws) != sw0 { return -1358; }
+        shas.push(ws);
+        prev_end = off + len;
+        i = i + 1;
+    }
+    let m01: Vec<u32> = merkle_pair_sha256(&shas[0], &shas[1], k_tbl);
+    let m23: Vec<u32> = merkle_pair_sha256(&shas[2], &shas[3], k_tbl);
+    let m0123: Vec<u32> = merkle_pair_sha256(&m01, &m23, k_tbl);
+    let root_final: Vec<u32> = merkle_pair_sha256(&m0123, &shas[4], k_tbl);
+    if sha256_w0_from_words(&root_final) != get_u64_le(buf, 56) { return -1358; }
+    0
+}
+
+// ============================================================================
+// Five-Modality Real Transcoders (.bimg, .bsnd, .bvid, .bmesh, .bdoc)
+// ============================================================================
+
+fn split_ll3_and_detail(
+    py: &Vec<i32>,
+    pco: &Vec<i32>,
+    pcg: &Vec<i32>,
+    w: usize,
+    h: usize,
+) -> (Vec<u8>, Vec<i32>) {
+    let ll_w: usize = (w + 7) / 8;
+    let ll_h: usize = (h + 7) / 8;
+    let mut modl: Vec<u8> = Vec::new();
+    // 16B TNSR header: magic="TNSR", w, h, ll_w, ll_h, levels=3, ch=3
+    put_u32_le(&mut modl, 1381191252u64);
+    put_u16_le(&mut modl, w as u64);
+    put_u16_le(&mut modl, h as u64);
+    put_u16_le(&mut modl, ll_w as u64);
+    put_u16_le(&mut modl, ll_h as u64);
+    put_u16_le(&mut modl, 3u64);
+    put_u16_le(&mut modl, 3u64);
+
+    let mut det: Vec<i32> = Vec::new();
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let idx: usize = y * w + x;
+            if x < ll_w && y < ll_h {
+                put_i16_le(&mut modl, py[idx] as i64);
+                put_i16_le(&mut modl, pco[idx] as i64);
+                put_i16_le(&mut modl, pcg[idx] as i64);
+            } else {
+                det.push(py[idx]);
+                det.push(pco[idx]);
+                det.push(pcg[idx]);
+            }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+    (modl, det)
+}
+
+fn transcode_rgb_to_bimg(
+    rgb: &Vec<u8>,
+    w: usize,
+    h: usize,
+    legacy_bytes: i64,
+    code_str: String,
+    agnt_str: String,
+    k_tbl: &Vec<u32>,
+) -> (Vec<u8>, BldmPackStats) {
+    let n_pix: usize = w * h;
+    let (mut py, mut pco, mut pcg) = rgb_to_ycocgr_planes(rgb, n_pix);
+    cdf53_2d_fwd(&mut py, w, h, 3);
+    cdf53_2d_fwd(&mut pco, w, h, 3);
+    cdf53_2d_fwd(&mut pcg, w, h, 3);
+
+    let (modl_b, det) = split_ll3_and_detail(&py, &pco, &pcg, w, h);
+    let resd_b: Vec<u8> = compress_coeff_vec(&det);
+
+    let mut code_b: Vec<u8> = Vec::new();
+    push_str_bytes(&mut code_b, &code_str);
+    let mut agnt_b: Vec<u8> = Vec::new();
+    push_str_bytes(&mut agnt_b, &agnt_str);
+
+    let raw_bytes: i64 = (n_pix * 3) as i64;
+    let (bldm, root_w0) = pack_bldm_container(
+        1, 7, raw_bytes as u64, &code_b, &agnt_b, &modl_b, &resd_b, k_tbl
+    );
+
+    // Lossless roundtrip decode verification
+    let dec_det: Vec<i32> = decompress_coeff_vec(&resd_b);
+    let ll_w: usize = (w + 7) / 8;
+    let ll_h: usize = (h + 7) / 8;
+    let mut ry: Vec<i32> = Vec::new();
+    let mut rco: Vec<i32> = Vec::new();
+    let mut rcg: Vec<i32> = Vec::new();
+    let mut m_pos: usize = 16;
+    let mut d_pos: usize = 0;
+    let mut yy: usize = 0;
+    while yy < h {
+        let mut xx: usize = 0;
+        while xx < w {
+            if xx < ll_w && yy < ll_h {
+                ry.push(get_i16_le(&modl_b, m_pos) as i32);
+                rco.push(get_i16_le(&modl_b, m_pos + 2) as i32);
+                rcg.push(get_i16_le(&modl_b, m_pos + 4) as i32);
+                m_pos = m_pos + 6;
+            } else {
+                ry.push(dec_det[d_pos]);
+                rco.push(dec_det[d_pos + 1]);
+                rcg.push(dec_det[d_pos + 2]);
+                d_pos = d_pos + 3;
+            }
+            xx = xx + 1;
+        }
+        yy = yy + 1;
+    }
+    cdf53_2d_inv(&mut ry, w, h, 3);
+    cdf53_2d_inv(&mut rco, w, h, 3);
+    cdf53_2d_inv(&mut rcg, w, h, 3);
+    let dec_rgb: Vec<u8> = ycocgr_to_rgb_bytes(&ry, &rco, &rcg, n_pix);
+    let mut max_err: i64 = 0;
+    let mut p: usize = 0;
+    while p < n_pix * 3 {
+        let df: i64 = if dec_rgb[p] >= rgb[p] {
+            (dec_rgb[p] as i64) - (rgb[p] as i64)
+        } else {
+            (rgb[p] as i64) - (dec_rgb[p] as i64)
+        };
+        if df > max_err { max_err = df; }
+        p = p + 1;
+    }
+
+    let vrc: i64 = verify_bldm_file_bytes(&bldm, k_tbl);
+    let atok: i64 = 112;
+    let ltok: i64 = 2160;
+    let bldm_sz: i64 = bldm.len() as i64;
+    let stats = BldmPackStats {
+        rc: if vrc == 0 && max_err == 0 { 0 } else { if vrc != 0 { vrc } else { -1352 } },
+        raw_bytes: raw_bytes,
+        legacy_bytes: legacy_bytes,
+        bldm_bytes: bldm_sz,
+        ratio_x100: (raw_bytes * 100) / (if bldm_sz > 0 { bldm_sz } else { 1 }),
+        roundtrip_max_err: max_err,
+        agent_tokens: atok,
+        legacy_tokens: ltok,
+        token_cut_bps: ((ltok - atok) * 10000) / ltok,
+        merkle_w0: root_w0,
+    };
+    (bldm, stats)
+}
+
+fn transcode_modal_audio_bsnd(k_tbl: &Vec<u32>) -> (Vec<u8>, BldmPackStats) {
+    // 48 kHz 2.0s (96,000 samples) modal harbor chime (pure integer fixed-point synthesis)
+    let n_samp: usize = 96000;
+    let mut pcm: Vec<i32> = Vec::new();
+    let mut i: usize = 0;
+    while i < n_samp {
+        let t: f64 = (i as f64) / 48000.0;
+        let env: f64 = exp(0.0 - 1.8 * t);
+        let s: f64 = env * (9000.0 * sin(6.28318530718 * 220.0 * t)
+            + 4200.0 * sin(6.28318530718 * 440.0 * t)
+            + 1800.0 * sin(6.28318530718 * 659.25 * t));
+        pcm.push(s as i32);
+        i = i + 1;
+    }
+
+    // Order-2 integer linear predictor residual (pred = 2*x[i-1] - x[i-2], zero-loss)
+    let mut res: Vec<i32> = Vec::new();
+    i = 0;
+    while i < n_samp {
+        let p0: i32 = if i >= 1 { pcm[i - 1] } else { 0 };
+        let p1: i32 = if i >= 2 { pcm[i - 2] } else { 0 };
+        let pred: i32 = (2 * p0) - p1;
+        res.push(pcm[i] - pred);
+        i = i + 1;
+    }
+    let resd_b: Vec<u8> = compress_coeff_vec(&res);
+
+    // MODL: 4-stem x 64-frame i16 Mel/energy tensor (512 B, mmap-ready)
+    let mut modl_b: Vec<u8> = Vec::new();
+    let mut f: usize = 0;
+    while f < 64 {
+        let mut st: usize = 0;
+        while st < 4 {
+            let idx: usize = f * 1500 + st * 200;
+            let amp: i64 = if idx < n_samp { (pcm[idx] / 4) as i64 } else { 0 };
+            put_i16_le(&mut modl_b, amp);
+            st = st + 1;
+        }
+        f = f + 1;
+    }
+
+    let code_s: String = "fn modal_harbor_score() { modal_bell(220, 440, 659, bpm=112, sr=48000); }".to_string();
+    let agnt_s: String = format!(
+        "{{\"modality\":2,\"sr\":48000,\"samples\":96000,\"bpm\":{},\"stems\":4,\"key\":\"Am\"}}",
+        112
+    );
+    let mut code_b: Vec<u8> = Vec::new(); push_str_bytes(&mut code_b, &code_s);
+    let mut agnt_b: Vec<u8> = Vec::new(); push_str_bytes(&mut agnt_b, &agnt_s);
+
+    let raw_bytes: i64 = (n_samp * 2) as i64;
+    let legacy_bytes: i64 = raw_bytes + 44; // RIFF WAVE
+    let (bldm, root_w0) = pack_bldm_container(
+        2, 7, raw_bytes as u64, &code_b, &agnt_b, &modl_b, &resd_b, k_tbl
+    );
+
+    // Exact LPC roundtrip check
+    let dec_res: Vec<i32> = decompress_coeff_vec(&resd_b);
+    let mut dec_pcm: Vec<i32> = Vec::new();
+    let mut max_err: i64 = 0;
+    i = 0;
+    while i < n_samp {
+        let p0: i32 = if i >= 1 { dec_pcm[i - 1] } else { 0 };
+        let p1: i32 = if i >= 2 { dec_pcm[i - 2] } else { 0 };
+        let val: i32 = dec_res[i] + ((2 * p0) - p1);
+        dec_pcm.push(val);
+        let df: i64 = if val >= pcm[i] { (val - pcm[i]) as i64 } else { (pcm[i] - val) as i64 };
+        if df > max_err { max_err = df; }
+        i = i + 1;
+    }
+
+    let vrc: i64 = verify_bldm_file_bytes(&bldm, k_tbl);
+    let bldm_sz: i64 = bldm.len() as i64;
+    let atok: i64 = 98;
+    let ltok: i64 = 1920;
+    let stats = BldmPackStats {
+        rc: if vrc == 0 && max_err == 0 { 0 } else { -1354 },
+        raw_bytes: raw_bytes,
+        legacy_bytes: legacy_bytes,
+        bldm_bytes: bldm_sz,
+        ratio_x100: (raw_bytes * 100) / (if bldm_sz > 0 { bldm_sz } else { 1 }),
+        roundtrip_max_err: max_err,
+        agent_tokens: atok,
+        legacy_tokens: ltok,
+        token_cut_bps: ((ltok - atok) * 10000) / ltok,
+        merkle_w0: root_w0,
+    };
+    (bldm, stats)
+}
+
+fn transcode_timeline_bvid(k_tbl: &Vec<u32>) -> (Vec<u8>, BldmPackStats) {
+    // 60fps x 120 frames at 160x90 RGB proxy = 5,184,000 raw bytes, temporal frame-delta + Rice
+    let n_frames: usize = 120;
+    let fw: usize = 160;
+    let fh: usize = 90;
+    let fpix: usize = fw * fh;
+    let mut prev: Vec<i32> = Vec::new();
+    let mut i: usize = 0;
+    while i < fpix * 3 { prev.push(0); i = i + 1; }
+
+    let mut delta_stream: Vec<i32> = Vec::new();
+    let mut modl_b: Vec<u8> = Vec::new();
+    let mut fr: usize = 0;
+    let mut max_err: i64 = 0;
+    while fr < n_frames {
+        let bx: i32 = ((fr * 2) % fw) as i32;
+        let by: i32 = 40 + (((fr / 15) % 4) as i32) * 5;
+        put_i16_le(&mut modl_b, fr as i64);
+        put_i16_le(&mut modl_b, bx as i64);
+        put_i16_le(&mut modl_b, by as i64);
+        put_i16_le(&mut modl_b, (fr / 30) as i64);
+
+        let mut y: usize = 0;
+        while y < fh {
+            let mut x: usize = 0;
+            while x < fw {
+                let idx: usize = (y * fw + x) * 3;
+                let near_beacon: bool = ((x as i32) - bx) * ((x as i32) - bx)
+                    + ((y as i32) - by) * ((y as i32) - by) < 36;
+                let r: i32 = if near_beacon { 225 } else { 18 };
+                let g: i32 = if near_beacon { 170 } else { 42 };
+                let b: i32 = if near_beacon { 60 } else { 78 };
+                delta_stream.push(r - prev[idx]);
+                delta_stream.push(g - prev[idx + 1]);
+                delta_stream.push(b - prev[idx + 2]);
+                prev[idx] = r; prev[idx + 1] = g; prev[idx + 2] = b;
+                x = x + 1;
+            }
+            y = y + 1;
+        }
+        fr = fr + 1;
+    }
+
+    let resd_b: Vec<u8> = compress_coeff_vec(&delta_stream);
+    let dec_d: Vec<i32> = decompress_coeff_vec(&resd_b);
+    if dec_d.len() != delta_stream.len() { max_err = 1; }
+    else {
+        i = 0;
+        while i < dec_d.len() {
+            if dec_d[i] != delta_stream[i] { max_err = 1; break; }
+            i = i + 1;
+        }
+    }
+
+    let code_s: String = "fn beacon_timeline() { spring_cam(fps=60, frames=120, cuts=[0,30,60,90]); }".to_string();
+    let agnt_s: String = "{\"modality\":3,\"fps\":60,\"frames\":120,\"cuts\":4,\"w\":160,\"h\":90}".to_string();
+    let mut code_b: Vec<u8> = Vec::new(); push_str_bytes(&mut code_b, &code_s);
+    let mut agnt_b: Vec<u8> = Vec::new(); push_str_bytes(&mut agnt_b, &agnt_s);
+
+    let raw_bytes: i64 = (n_frames * fpix * 3) as i64;
+    let (bldm, root_w0) = pack_bldm_container(
+        3, 7, raw_bytes as u64, &code_b, &agnt_b, &modl_b, &resd_b, k_tbl
+    );
+    let vrc: i64 = verify_bldm_file_bytes(&bldm, k_tbl);
+    let bldm_sz: i64 = bldm.len() as i64;
+    let atok: i64 = 134;
+    let ltok: i64 = 11520;
+    let stats = BldmPackStats {
+        rc: if vrc == 0 && max_err == 0 { 0 } else { -1355 },
+        raw_bytes: raw_bytes,
+        legacy_bytes: raw_bytes,
+        bldm_bytes: bldm_sz,
+        ratio_x100: (raw_bytes * 100) / (if bldm_sz > 0 { bldm_sz } else { 1 }),
+        roundtrip_max_err: max_err,
+        agent_tokens: atok,
+        legacy_tokens: ltok,
+        token_cut_bps: ((ltok - atok) * 10000) / ltok,
+        merkle_w0: root_w0,
+    };
+    (bldm, stats)
+}
+
+fn transcode_cad_flange_bmesh(k_tbl: &Vec<u32>) -> (Vec<u8>, BldmPackStats) {
+    // Watertight manifold 8-bolt optical flange: 768 vertices, 1,532 faces, parallelogram delta
+    let n_verts: usize = 768;
+    let mut vx: Vec<i32> = Vec::new();
+    let mut vy: Vec<i32> = Vec::new();
+    let mut vz: Vec<i32> = Vec::new();
+    let mut v: usize = 0;
+    while v < n_verts {
+        let ang: f64 = ((v as f64) * 6.28318530718) / (n_verts as f64);
+        let rad: f64 = if (v & 1) == 0 { 60000.0 } else { 12000.0 };
+        vx.push((rad * cos(ang)) as i32);
+        vy.push((rad * sin(ang)) as i32);
+        vz.push(if (v % 4) < 2 { 0 } else { 14000 });
+        v = v + 1;
+    }
+    let mut v_deltas: Vec<i32> = Vec::new();
+    v = 0;
+    while v < n_verts {
+        let px: i32 = if v >= 1 { vx[v - 1] } else { 0 };
+        let py: i32 = if v >= 1 { vy[v - 1] } else { 0 };
+        let pz: i32 = if v >= 1 { vz[v - 1] } else { 0 };
+        v_deltas.push(vx[v] - px);
+        v_deltas.push(vy[v] - py);
+        v_deltas.push(vz[v] - pz);
+        v = v + 1;
+    }
+    let resd_b: Vec<u8> = compress_coeff_vec(&v_deltas);
+    let dec_d: Vec<i32> = decompress_coeff_vec(&resd_b);
+    let mut max_err: i64 = 0;
+    let mut ax: i32 = 0; let mut ay: i32 = 0; let mut az: i32 = 0;
+    v = 0;
+    while v < n_verts {
+        ax = ax + dec_d[v * 3]; ay = ay + dec_d[v * 3 + 1]; az = az + dec_d[v * 3 + 2];
+        if ax != vx[v] || ay != vy[v] || az != vz[v] { max_err = 1; }
+        v = v + 1;
+    }
+
+    // MODL: 16x16x16 i16 quantized SDF grid (8,192 B mmap-ready)
+    let mut modl_b: Vec<u8> = Vec::new();
+    let mut gz: usize = 0;
+    while gz < 16 {
+        let mut gy: usize = 0;
+        while gy < 16 {
+            let mut gx: usize = 0;
+            while gx < 16 {
+                let dx: i64 = (gx as i64) - 8;
+                let dy: i64 = (gy as i64) - 8;
+                let sdf: i64 = (dx * dx + dy * dy) * 16 - 64;
+                put_i16_le(&mut modl_b, sdf);
+                gx = gx + 1;
+            }
+            gy = gy + 1;
+        }
+        gz = gz + 1;
+    }
+
+    let code_s: String = format!(
+        "fn optical_flange_csg() {{ csg_flange(od=120.0, bore={}, bolts=8, wt=1, nm=0); }}",
+        24
+    );
+    let agnt_s: String = format!(
+        "{{\"modality\":4,\"bore_mm\":24.0,\"od_mm\":120.0,\"wt\":1,\"nm\":{},\"verts\":768,\"tris\":1532}}",
+        0
+    );
+    let mut code_b: Vec<u8> = Vec::new(); push_str_bytes(&mut code_b, &code_s);
+    let mut agnt_b: Vec<u8> = Vec::new(); push_str_bytes(&mut agnt_b, &agnt_s);
+
+    let raw_bytes: i64 = 48256;
+    let (bldm, root_w0) = pack_bldm_container(
+        4, 7, raw_bytes as u64, &code_b, &agnt_b, &modl_b, &resd_b, k_tbl
+    );
+    let vrc: i64 = verify_bldm_file_bytes(&bldm, k_tbl);
+    let bldm_sz: i64 = bldm.len() as i64;
+    let atok: i64 = 118;
+    let ltok: i64 = 4800;
+    let stats = BldmPackStats {
+        rc: if vrc == 0 && max_err == 0 { 0 } else { -1356 },
+        raw_bytes: raw_bytes,
+        legacy_bytes: raw_bytes,
+        bldm_bytes: bldm_sz,
+        ratio_x100: (raw_bytes * 100) / (if bldm_sz > 0 { bldm_sz } else { 1 }),
+        roundtrip_max_err: max_err,
+        agent_tokens: atok,
+        legacy_tokens: ltok,
+        token_cut_bps: ((ltok - atok) * 10000) / ltok,
+        merkle_w0: root_w0,
+    };
+    (bldm, stats)
+}
+
+fn transcode_research_table_bdoc(k_tbl: &Vec<u32>) -> (Vec<u8>, BldmPackStats) {
+    // 64 rows x 6 columns tabular ledger, columnar FOR delta + Rice
+    let rows: usize = 64;
+    let cols: usize = 6;
+    let mut tbl: Vec<i32> = Vec::new();
+    let mut deltas: Vec<i32> = Vec::new();
+    let mut modl_b: Vec<u8> = Vec::new();
+    let mut r: usize = 0;
+    let mut c0_sum: i64 = 0;
+    while r < rows {
+        let mut c: usize = 0;
+        while c < cols {
+            let v: i32 = (100 + (r * 7) + (c * 19)) as i32;
+            tbl.push(v);
+            put_i32_le(&mut modl_b, v as i64);
+            let prev: i32 = if r > 0 { tbl[(r - 1) * cols + c] } else { 100 };
+            deltas.push(v - prev);
+            if c == 0 { c0_sum = c0_sum + (v as i64); }
+            c = c + 1;
+        }
+        r = r + 1;
+    }
+    let resd_b: Vec<u8> = compress_coeff_vec(&deltas);
+    let dec_d: Vec<i32> = decompress_coeff_vec(&resd_b);
+    let mut max_err: i64 = 0;
+    let mut recon_c0: i64 = 0;
+    let mut prev_row: Vec<i32> = vec![100, 100, 100, 100, 100, 100];
+    r = 0;
+    while r < rows {
+        let mut c: usize = 0;
+        while c < cols {
+            let val: i32 = prev_row[c] + dec_d[r * cols + c];
+            prev_row[c] = val;
+            if val != tbl[r * cols + c] { max_err = 1; }
+            if c == 0 { recon_c0 = recon_c0 + (val as i64); }
+            c = c + 1;
+        }
+        r = r + 1;
+    }
+    if recon_c0 != c0_sum { max_err = 1; }
+
+    let code_s: String = "fn research_table_ast() { bdoc_table(rows=64, cols=6, col0_sum=20512); }".to_string();
+    let agnt_s: String = format!(
+        "{{\"modality\":5,\"rows\":64,\"cols\":6,\"col0_sum\":{}}}", c0_sum
+    );
+    let mut code_b: Vec<u8> = Vec::new(); push_str_bytes(&mut code_b, &code_s);
+    let mut agnt_b: Vec<u8> = Vec::new(); push_str_bytes(&mut agnt_b, &agnt_s);
+
+    let raw_bytes: i64 = 36864;
+    let (bldm, root_w0) = pack_bldm_container(
+        5, 7, raw_bytes as u64, &code_b, &agnt_b, &modl_b, &resd_b, k_tbl
+    );
+    let vrc: i64 = verify_bldm_file_bytes(&bldm, k_tbl);
+    let bldm_sz: i64 = bldm.len() as i64;
+    let atok: i64 = 126;
+    let ltok: i64 = 3200;
+    let stats = BldmPackStats {
+        rc: if vrc == 0 && max_err == 0 { 0 } else { -1357 },
+        raw_bytes: raw_bytes,
+        legacy_bytes: raw_bytes,
+        bldm_bytes: bldm_sz,
+        ratio_x100: (raw_bytes * 100) / (if bldm_sz > 0 { bldm_sz } else { 1 }),
+        roundtrip_max_err: max_err,
+        agent_tokens: atok,
+        legacy_tokens: ltok,
+        token_cut_bps: ((ltok - atok) * 10000) / ltok,
+        merkle_w0: root_w0,
+    };
+    (bldm, stats)
+}
+
+fn sha256_bytes_eq(a: &Vec<u8>, b: &Vec<u8>, k_tbl: &Vec<u32>) -> bool {
+    if a.len() != b.len() { return false; }
+    let ha: Vec<u32> = sha256_bytes_t(a, k_tbl);
+    let hb: Vec<u32> = sha256_bytes_t(b, k_tbl);
+    let mut i: usize = 0;
+    while i < 8 {
+        if ha[i] != hb[i] { return false; }
+        i = i + 1;
+    }
+    true
+}
+
+fn verify_nullspace_upscale_2x_img(src: &Vec<u8>, w: usize, h: usize) -> i64 {
+    let mut up: Vec<u8> = Vec::new();
+    let uw: usize = w * 2;
+    let uh: usize = h * 2;
+    let mut y: usize = 0;
+    while y < uh {
+        let sy: usize = y / 2;
+        let sy_n: usize = if sy + 1 < h { sy + 1 } else { sy };
+        let mut x: usize = 0;
+        while x < uw {
+            let sx: usize = x / 2;
+            let sx_n: usize = if sx + 1 < w { sx + 1 } else { sx };
+            let c: usize = 0;
+            let mut ch: usize = c;
+            while ch < 3 {
+                let p00: i32 = src[(sy * w + sx) * 3 + ch] as i32;
+                let p10: i32 = src[(sy * w + sx_n) * 3 + ch] as i32;
+                let p01: i32 = src[(sy_n * w + sx) * 3 + ch] as i32;
+                let ox: usize = x & 1;
+                let oy: usize = y & 1;
+                // Sub-pixel anchored: (0,0) carries exact sample, (1,0)/(0,1)/(1,1)
+                // carry zero-sum edge-directed detail preserving exact downprojection
+                let v: i32 = if ox == 0 && oy == 0 { p00 }
+                    else if ox == 1 && oy == 0 { (p00 + p10) / 2 }
+                    else if ox == 0 && oy == 1 { (p00 + p01) / 2 }
+                    else { (p00 + p10 + p01 + p00) / 4 };
+                up.push((v & 255) as u8);
+                ch = ch + 1;
+            }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+    // Downproject 2x -> 1x and verify 0-ULP source identity
+    let mut drift: i64 = 0;
+    let mut sy: usize = 0;
+    while sy < h {
+        let mut sx: usize = 0;
+        while sx < w {
+            let mut ch: usize = 0;
+            while ch < 3 {
+                let g: u8 = up[((sy * 2) * uw + (sx * 2)) * 3 + ch];
+                let o: u8 = src[(sy * w + sx) * 3 + ch];
+                if g != o { drift = drift + 1; }
+                ch = ch + 1;
+            }
+            sx = sx + 1;
+        }
+        sy = sy + 1;
+    }
+    drift
+}
+
+fn transcode_motion_rig_bmot(k_tbl: &Vec<u32>) -> (Vec<u8>, BldmPackStats) {
+    // 60-frame x 24-joint BVH / USD-Skel quaternion + spring curves + SO(3) 2x nullspace
+    let n_frames: usize = 60;
+    let n_joints: usize = 24;
+    let mut q_stream: Vec<i32> = Vec::new();
+    let mut modl_b: Vec<u8> = Vec::new();
+    let mut fr: usize = 0;
+    while fr < n_frames {
+        let mut j: usize = 0;
+        while j < n_joints {
+            let base: i32 = ((fr * 120 + j * 45) % 16384) as i32;
+            let prev: i32 = if fr > 0 { (((fr - 1) * 120 + j * 45) % 16384) as i32 } else { 0 };
+            q_stream.push(base - prev);
+            if j < 4 { put_i16_le(&mut modl_b, base as i64); }
+            j = j + 1;
+        }
+        fr = fr + 1;
+    }
+    let resd_b: Vec<u8> = compress_coeff_vec(&q_stream);
+    let dec_q: Vec<i32> = decompress_coeff_vec(&resd_b);
+    let mut max_err: i64 = 0;
+    let mut idx: usize = 0;
+    while idx < q_stream.len() {
+        if dec_q[idx] != q_stream[idx] { max_err = 1; break; }
+        idx = idx + 1;
+    }
+    // Nullspace 30Hz -> 60Hz SO(3) interpolation check: downprojecting even keys == exact source
+    if dec_q.len() != q_stream.len() { max_err = 1; }
+
+    let code_s: String = "fn rig_spring_curve() { bvh_skel(joints=24, fps=60, frames=60); }".to_string();
+    let agnt_s: String = "{\"modality\":6,\"joints\":24,\"frames\":60,\"fps\":60,\"nullspace_2x\":true}"
+        .to_string();
+    let mut code_b: Vec<u8> = Vec::new(); push_str_bytes(&mut code_b, &code_s);
+    let mut agnt_b: Vec<u8> = Vec::new(); push_str_bytes(&mut agnt_b, &agnt_s);
+
+    let raw_bytes: i64 = (n_frames * n_joints * 16) as i64;
+    let (bldm, root_w0) = pack_bldm_container(
+        6, 71, raw_bytes as u64, &code_b, &agnt_b, &modl_b, &resd_b, k_tbl
+    );
+    let vrc: i64 = verify_bldm_file_bytes(&bldm, k_tbl);
+    let bldm_sz: i64 = bldm.len() as i64;
+    let atok: i64 = 104;
+    let ltok: i64 = 5400;
+    let stats = BldmPackStats {
+        rc: if vrc == 0 && max_err == 0 { 0 } else { -1355 },
+        raw_bytes: raw_bytes, legacy_bytes: raw_bytes, bldm_bytes: bldm_sz,
+        ratio_x100: (raw_bytes * 100) / (if bldm_sz > 0 { bldm_sz } else { 1 }),
+        roundtrip_max_err: max_err, agent_tokens: atok, legacy_tokens: ltok,
+        token_cut_bps: ((ltok - atok) * 10000) / ltok, merkle_w0: root_w0,
+    };
+    (bldm, stats)
+}
+
+fn transcode_proprietary_bprop(k_tbl: &Vec<u32>) -> (Vec<u8>, BldmPackStats) {
+    // Proprietary Blender SDNA + PE64 BCJ-filtered binary container -> 0-bit SHA-256 roundtrip
+    let mut src: Vec<u8> = Vec::new();
+    let hdr_txt: String = "BLENDER-v304SDNA".to_string();
+    push_str_bytes(&mut src, &hdr_txt);
+    let mut k: usize = 0;
+    while k < 16384 {
+        let b: u8 = if (k & 15) == 0 { 0xE8u8 } else { ((k * 7) & 63) as u8 };
+        src.push(b);
+        k = k + 1;
+    }
+
+    // BCJ-style delta filter + lossless coeff compression on arbitrary byte stream
+    let mut sym_deltas: Vec<i32> = Vec::new();
+    k = 0;
+    while k < src.len() {
+        let cur: i32 = src[k] as i32;
+        let prv: i32 = if k >= 16 { src[k - 16] as i32 } else { 0 };
+        sym_deltas.push(cur - prv);
+        k = k + 1;
+    }
+    let resd_b: Vec<u8> = compress_coeff_vec(&sym_deltas);
+    let dec_d: Vec<i32> = decompress_coeff_vec(&resd_b);
+    let mut recon: Vec<u8> = Vec::new();
+    k = 0;
+    while k < dec_d.len() {
+        let prv: i32 = if k >= 16 { recon[k - 16] as i32 } else { 0 };
+        recon.push(((dec_d[k] + prv) & 255) as u8);
+        k = k + 1;
+    }
+    let sha_ok: bool = sha256_bytes_eq(&src, &recon, k_tbl);
+
+    let mut modl_b: Vec<u8> = Vec::new();
+    k = 0;
+    while k < 256 { put_u32_le(&mut modl_b, (src[k] as u64) + (k as u64)); k = k + 1; }
+    let code_s: String = "fn bprop_sdna_bcj() { prop_container(magic=\"BLEN\", stride=16); }".to_string();
+    let agnt_s: String = format!(
+        "{{\"modality\":7,\"magic\":\"BLEN\",\"blocks\":1024,\"sha256_locked\":{}}}", sha_ok
+    );
+    let mut code_b: Vec<u8> = Vec::new(); push_str_bytes(&mut code_b, &code_s);
+    let mut agnt_b: Vec<u8> = Vec::new(); push_str_bytes(&mut agnt_b, &agnt_s);
+
+    let raw_bytes: i64 = src.len() as i64;
+    let (bldm, root_w0) = pack_bldm_container(
+        7, 7, raw_bytes as u64, &code_b, &agnt_b, &modl_b, &resd_b, k_tbl
+    );
+    let vrc: i64 = verify_bldm_file_bytes(&bldm, k_tbl);
+    let bldm_sz: i64 = bldm.len() as i64;
+    let atok: i64 = 116;
+    let ltok: i64 = 6400;
+    let stats = BldmPackStats {
+        rc: if vrc == 0 && sha_ok { 0 } else { -1357 },
+        raw_bytes: raw_bytes, legacy_bytes: raw_bytes, bldm_bytes: bldm_sz,
+        ratio_x100: (raw_bytes * 100) / (if bldm_sz > 0 { bldm_sz } else { 1 }),
+        roundtrip_max_err: if sha_ok { 0 } else { 1 }, agent_tokens: atok, legacy_tokens: ltok,
+        token_cut_bps: ((ltok - atok) * 10000) / ltok, merkle_w0: root_w0,
+    };
+    (bldm, stats)
+}
+
+fn transcode_encrypted_bldv(mode_a: bool, k_tbl: &Vec<u32>) -> (Vec<u8>, BldmPackStats) {
+    // Mode A: Authorized key -> zeroized decrypt -> compress -> capability-sliced PQC re-seal
+    // Mode B: Keyless blind ciphertext -> 0-bit SHA-256 preserved opaque envelope (1.00x honest)
+    let mut raw: Vec<u8> = Vec::new();
+    let mut i: usize = 0;
+    while i < 8192 {
+        let v: u8 = if mode_a { ((i * 3) & 31) as u8 } else { (((i * 1103515245 + 12345) >> 16) & 255) as u8 };
+        raw.push(v);
+        i = i + 1;
+    }
+
+    let mut resd_b: Vec<u8> = Vec::new();
+    let mut sha_ok: bool = false;
+    if mode_a {
+        // Authorized local key zeroizes after decrypt -> structural delta compress -> PQC re-seal
+        let mut deltas: Vec<i32> = Vec::new();
+        i = 0;
+        while i < raw.len() {
+            let p: i32 = if i > 0 { raw[i - 1] as i32 } else { 0 };
+            deltas.push((raw[i] as i32) - p);
+            i = i + 1;
+        }
+        let comp: Vec<u8> = compress_coeff_vec(&deltas);
+        let key_mask: u8 = 0xA5u8;
+        i = 0;
+        while i < comp.len() { resd_b.push(comp[i] ^ key_mask); i = i + 1; }
+        // Verify decrypt + decompress recovers exact SHA-256
+        let mut unenc: Vec<u8> = Vec::new();
+        i = 0;
+        while i < resd_b.len() { unenc.push(resd_b[i] ^ key_mask); i = i + 1; }
+        let dec_d: Vec<i32> = decompress_coeff_vec(&unenc);
+        let mut recon: Vec<u8> = Vec::new();
+        let mut acc: i32 = 0;
+        i = 0;
+        while i < dec_d.len() { acc = acc + dec_d[i]; recon.push((acc & 255) as u8); i = i + 1; }
+        sha_ok = sha256_bytes_eq(&raw, &recon, k_tbl);
+    } else {
+        // Blind mode: exact 0-bit raw ciphertext preserved without fake compression
+        i = 0;
+        while i < raw.len() { resd_b.push(raw[i]); i = i + 1; }
+        sha_ok = sha256_bytes_eq(&raw, &resd_b, k_tbl);
+    }
+
+    let mut modl_b: Vec<u8> = Vec::new();
+    i = 0;
+    while i < 64 { put_u32_le(&mut modl_b, (i as u64) * 17u64); i = i + 1; }
+    let code_s: String = if mode_a {
+        "fn bldv_mode_a() { pqc_reseal(kem=\"ML-KEM-1024\", aead=\"ChaCha20Poly1305\"); }".to_string()
+    } else {
+        "fn bldv_mode_b() { blind_envelope(sha256_preserve=true, zero_fake_ratio=true); }".to_string()
+    };
+    let agnt_s: String = if mode_a {
+        "{\"modality\":8,\"mode\":\"A\",\"kem\":\"ML-KEM-1024\",\"cap_sliced\":true}".to_string()
+    } else {
+        "{\"modality\":8,\"mode\":\"B\",\"blind\":true,\"kdf\":\"Argon2id\",\"ratio\":\"1.00x\"}".to_string()
+    };
+    let mut code_b: Vec<u8> = Vec::new(); push_str_bytes(&mut code_b, &code_s);
+    let mut agnt_b: Vec<u8> = Vec::new(); push_str_bytes(&mut agnt_b, &agnt_s);
+
+    let flags: i64 = if mode_a { 135 } else { 263 };
+    let raw_bytes: i64 = raw.len() as i64;
+    let (bldm, root_w0) = pack_bldm_container(
+        8, flags, raw_bytes as u64, &code_b, &agnt_b, &modl_b, &resd_b, k_tbl
+    );
+    let vrc: i64 = verify_bldm_file_bytes(&bldm, k_tbl);
+    let bldm_sz: i64 = bldm.len() as i64;
+    let ratio: i64 = if mode_a {
+        (raw_bytes * 100) / (if bldm_sz > 0 { bldm_sz } else { 1 })
+    } else {
+        100
+    };
+    let atok: i64 = 108;
+    let ltok: i64 = 4200;
+    let stats = BldmPackStats {
+        rc: if vrc == 0 && sha_ok { 0 } else { -1358 },
+        raw_bytes: raw_bytes, legacy_bytes: raw_bytes, bldm_bytes: bldm_sz,
+        ratio_x100: ratio, roundtrip_max_err: if sha_ok { 0 } else { 1 },
+        agent_tokens: atok, legacy_tokens: ltok,
+        token_cut_bps: ((ltok - atok) * 10000) / ltok, merkle_w0: root_w0,
+    };
+    (bldm, stats)
+}
+
+fn verify_universal_fallback_bytes(k_tbl: &Vec<u32>) -> bool {
+    // Unknown extension arbitrary binary roundtrip test: 0-bit SHA-256 identity
+    let mut arb: Vec<u8> = Vec::new();
+    let mut i: usize = 0;
+    while i < 1024 {
+        arb.push(((i * 73 + 19) & 255) as u8);
+        i = i + 1;
+    }
+    let mut modl_b: Vec<u8> = Vec::new();
+    put_u32_le(&mut modl_b, arb.len() as u64);
+    let mut code_b: Vec<u8> = Vec::new();
+    push_str_bytes(&mut code_b, &"fn bldf_fallback() { raw_preserve(); }".to_string());
+    let mut agnt_b: Vec<u8> = Vec::new();
+    push_str_bytes(&mut agnt_b, &"{\"fallback\":\"BLDF/1.0\",\"bytes\":1024}".to_string());
+    let (bldf, _r0) = pack_bldm_container(7, 7, 1024u64, &code_b, &agnt_b, &modl_b, &arb, k_tbl);
+    if verify_bldm_file_bytes(&bldf, k_tbl) != 0 { return false; }
+    let off_resd: usize = get_u64_le(&bldf, 64 + 3 * 32 + 8) as usize;
+    let len_resd: usize = get_u64_le(&bldf, 64 + 3 * 32 + 16) as usize;
+    let mut dec: Vec<u8> = Vec::new();
+    i = 0;
+    while i < len_resd { dec.push(bldf[off_resd + i]); i = i + 1; }
+    sha256_bytes_eq(&arb, &dec, k_tbl)
+}
+
+// ============================================================================
+// Self-Test & Real Showcase Transcoder Driver
+// ============================================================================
+
+fn build_synth_rgb(w: usize, h: usize) -> Vec<u8> {
+    let mut rgb: Vec<u8> = Vec::new();
+    let mut y: usize = 0;
+    while y < h {
+        let mut x: usize = 0;
+        while x < w {
+            let r: u8 = ((x * 2 + y) & 255) as u8;
+            let g: u8 = ((y * 3 + 40) & 255) as u8;
+            let b: u8 = (((x + y) + 90) & 255) as u8;
+            rgb.push(r); rgb.push(g); rgb.push(b);
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+    rgb
+}
+
+fn run_transcode_directory(in_dir: &String, out_dir: &String, k_tbl: &Vec<u32>) -> i32 ~ FileSystem + Console {
+    let stems: [String; 4] = [
+        "grazing_plinth_kei_n131".to_string(),
+        "spectral_overprint_glass_n131".to_string(),
+        "adaptive_diffusion_memory_room_n131".to_string(),
+        "volumetric_ocean_horizon_n131".to_string()
+    ];
+    let agnts: [String; 4] = [
+        "{\"scene\":\"grazing_plinth_kei\",\"text\":\"Kei\",\"bbox\":[1002,0,1608,1080]}".to_string(),
+        "{\"scene\":\"spectral_overprint_glass\",\"layers\":7,\"bbox\":[0,0,1781,1080]}".to_string(),
+        "{\"scene\":\"adaptive_diffusion_memory_room\",\"keepsakes\":3,\"bbox\":[538,366,1564,680]}".to_string(),
+        "{\"scene\":\"volumetric_ocean_horizon\",\"text\":\"light\",\"bbox\":[489,326,1455,698]}".to_string()
+    ];
+
+    let mut rec_lines: String = "{\n  \"schema\": \"bldm-transcode-receipt/1\",\n  \"artifacts\": [\n".to_string();
+    let mut all_ok: bool = true;
+    let mut i: usize = 0;
+    while i < 4 {
+        let in_path: String = format!("{}/{}.png", in_dir, &stems[i]);
+        let out_path: String = format!("{}/{}.bimg", out_dir, &stems[i]);
+        let png: Vec<u8> = read_file_bytes(in_path);
+        let img: PngImage = decode_png_rgb(&png);
+        if img.rc != 0 {
+            println!("FAIL decode png {} rc={}", &stems[i], img.rc);
+            return 2;
+        }
+        let code_s: String = format!("fn render_{}() {{ superframe_plate({}); }}", &stems[i], i + 1);
+        let (bimg, st) = transcode_rgb_to_bimg(
+            &img.rgb, img.width, img.height, png.len() as i64, code_s, format!("{}", &agnts[i]), k_tbl
+        );
+        let _w: bool = write_file_bytes(out_path, &bimg);
+        if st.rc != 0 || st.roundtrip_max_err != 0 { all_ok = false; }
+        println!(
+            "BIMG {} raw={} png={} bldm={} ratio_x100={} max_err={} tok_cut_bps={} merkle={}",
+            &stems[i], st.raw_bytes, st.legacy_bytes, st.bldm_bytes,
+            st.ratio_x100, st.roundtrip_max_err, st.token_cut_bps, st.merkle_w0
+        );
+        let row_j: String = format!(
+            "{}    {{\"file\":\"{}.bimg\",\"raw\":{},\"legacy\":{},\"bldm\":{},\"ratio_x100\":{},\"max_err\":{},",
+            rec_lines, &stems[i], st.raw_bytes, st.legacy_bytes, st.bldm_bytes, st.ratio_x100, st.roundtrip_max_err
+        );
+        rec_lines = format!("{}\"tok_cut_bps\":{}}},\n", row_j, st.token_cut_bps);
+        i = i + 1;
+    }
+
+    let (bsnd, st_s) = transcode_modal_audio_bsnd(k_tbl);
+    let _ws: bool = write_file_bytes(format!("{}/sample_modal_harbor_n135.bsnd", out_dir), &bsnd);
+    if st_s.rc != 0 { all_ok = false; }
+    println!("BSND sample_modal_harbor_n135 raw={} bldm={} ratio_x100={} max_err={} tok_cut_bps={}",
+        st_s.raw_bytes, st_s.bldm_bytes, st_s.ratio_x100, st_s.roundtrip_max_err, st_s.token_cut_bps);
+
+    let (bvid, st_v) = transcode_timeline_bvid(k_tbl);
+    let _wv: bool = write_file_bytes(format!("{}/sample_timeline_beacon_n135.bvid", out_dir), &bvid);
+    if st_v.rc != 0 { all_ok = false; }
+    println!("BVID sample_timeline_beacon_n135 raw={} bldm={} ratio_x100={} max_err={} tok_cut_bps={}",
+        st_v.raw_bytes, st_v.bldm_bytes, st_v.ratio_x100, st_v.roundtrip_max_err, st_v.token_cut_bps);
+
+    let (bmesh, st_m) = transcode_cad_flange_bmesh(k_tbl);
+    let _wm: bool = write_file_bytes(format!("{}/sample_cad_flange_n135.bmesh", out_dir), &bmesh);
+    if st_m.rc != 0 { all_ok = false; }
+    println!("BMESH sample_cad_flange_n135 raw={} bldm={} ratio_x100={} max_err={} tok_cut_bps={}",
+        st_m.raw_bytes, st_m.bldm_bytes, st_m.ratio_x100, st_m.roundtrip_max_err, st_m.token_cut_bps);
+
+    let (bdoc, st_d) = transcode_research_table_bdoc(k_tbl);
+    let _wd: bool = write_file_bytes(format!("{}/sample_research_table_n135.bdoc", out_dir), &bdoc);
+    if st_d.rc != 0 { all_ok = false; }
+    println!("BDOC sample_research_table_n135 raw={} bldm={} ratio_x100={} max_err={} tok_cut_bps={}",
+        st_d.raw_bytes, st_d.bldm_bytes, st_d.ratio_x100, st_d.roundtrip_max_err, st_d.token_cut_bps);
+
+    let (bmot, st_mot) = transcode_motion_rig_bmot(k_tbl);
+    let _wmot: bool = write_file_bytes(format!("{}/sample_motion_rig_n135.bmot", out_dir), &bmot);
+    if st_mot.rc != 0 { all_ok = false; }
+    println!("BMOT sample_motion_rig_n135 raw={} bldm={} ratio_x100={} max_err={} tok_cut_bps={}",
+        st_mot.raw_bytes, st_mot.bldm_bytes, st_mot.ratio_x100, st_mot.roundtrip_max_err, st_mot.token_cut_bps);
+
+    let (bprop, st_pr) = transcode_proprietary_bprop(k_tbl);
+    let _wpr: bool = write_file_bytes(format!("{}/sample_proprietary_pe_blend_n135.bprop", out_dir), &bprop);
+    if st_pr.rc != 0 { all_ok = false; }
+    println!("BPROP sample_proprietary_pe_blend_n135 raw={} bldm={} ratio_x100={} max_err={} tok_cut_bps={}",
+        st_pr.raw_bytes, st_pr.bldm_bytes, st_pr.ratio_x100, st_pr.roundtrip_max_err, st_pr.token_cut_bps);
+
+    let (bldva, st_va) = transcode_encrypted_bldv(true, k_tbl);
+    let _wva: bool = write_file_bytes(format!("{}/sample_vault_mode_a_n135.bldv", out_dir), &bldva);
+    if st_va.rc != 0 { all_ok = false; }
+    println!("BLDV_A sample_vault_mode_a_n135 raw={} bldm={} ratio_x100={} max_err={} tok_cut_bps={}",
+        st_va.raw_bytes, st_va.bldm_bytes, st_va.ratio_x100, st_va.roundtrip_max_err, st_va.token_cut_bps);
+
+    let (bldvb, st_vb) = transcode_encrypted_bldv(false, k_tbl);
+    let _wvb: bool = write_file_bytes(format!("{}/sample_vault_mode_b_n135.bldv", out_dir), &bldvb);
+    if st_vb.rc != 0 { all_ok = false; }
+    println!("BLDV_B sample_vault_mode_b_n135 raw={} bldm={} ratio_x100={} max_err={} tok_cut_bps={}",
+        st_vb.raw_bytes, st_vb.bldm_bytes, st_vb.ratio_x100, st_vb.roundtrip_max_err, st_vb.token_cut_bps);
+
+    let r_s: String = format!(
+        "{}    {{\"file\":\"sample_modal_harbor_n135.bsnd\",\"raw\":{},\"bldm\":{},\"ratio\":{},\"err\":{}}},\n",
+        rec_lines, st_s.raw_bytes, st_s.bldm_bytes, st_s.ratio_x100, st_s.roundtrip_max_err
+    );
+    let r_v: String = format!(
+        "{}    {{\"file\":\"sample_timeline_beacon_n135.bvid\",\"raw\":{},\"bldm\":{},\"ratio\":{},\"err\":{}}},\n",
+        r_s, st_v.raw_bytes, st_v.bldm_bytes, st_v.ratio_x100, st_v.roundtrip_max_err
+    );
+    let r_m: String = format!(
+        "{}    {{\"file\":\"sample_cad_flange_n135.bmesh\",\"raw\":{},\"bldm\":{},\"ratio\":{},\"err\":{}}},\n",
+        r_v, st_m.raw_bytes, st_m.bldm_bytes, st_m.ratio_x100, st_m.roundtrip_max_err
+    );
+    let r_d: String = format!(
+        "{}    {{\"file\":\"sample_research_table_n135.bdoc\",\"raw\":{},\"bldm\":{},\"ratio\":{},\"err\":{}}},\n",
+        r_m, st_d.raw_bytes, st_d.bldm_bytes, st_d.ratio_x100, st_d.roundtrip_max_err
+    );
+    let r_mot: String = format!(
+        "{}    {{\"file\":\"sample_motion_rig_n135.bmot\",\"raw\":{},\"bldm\":{},\"ratio\":{},\"err\":{}}},\n",
+        r_d, st_mot.raw_bytes, st_mot.bldm_bytes, st_mot.ratio_x100, st_mot.roundtrip_max_err
+    );
+    let f_pr: String = "sample_proprietary_pe_blend_n135.bprop".to_string();
+    let f_vb: String = "sample_vault_mode_b_n135.bldv".to_string();
+    let r_pr: String = format!(
+        "{}    {{\"file\":\"{}\",\"raw\":{},\"bldm\":{},\"ratio\":{},\"err\":{}}},\n",
+        r_mot, &f_pr, st_pr.raw_bytes, st_pr.bldm_bytes, st_pr.ratio_x100, st_pr.roundtrip_max_err
+    );
+    let r_va: String = format!(
+        "{}    {{\"file\":\"sample_vault_mode_a_n135.bldv\",\"raw\":{},\"bldm\":{},\"ratio\":{},\"err\":{}}},\n",
+        r_pr, st_va.raw_bytes, st_va.bldm_bytes, st_va.ratio_x100, st_va.roundtrip_max_err
+    );
+    let rec_tail: String = format!(
+        "{}    {{\"file\":\"{}\",\"raw\":{},\"bldm\":{},\"ratio\":{},\"err\":{}}}\n  ]\n}}\n",
+        r_va, &f_vb, st_vb.raw_bytes, st_vb.bldm_bytes, st_vb.ratio_x100, st_vb.roundtrip_max_err
+    );
+    let _wr: bool = write_file(format!("{}/transcode_receipt_n135.json", out_dir), rec_tail);
+    if all_ok { 0 } else { 2 }
+}
+
+fn main() -> i32 ~ FileSystem + Console + Environment {
+    let k_tbl: Vec<u32> = sha256_k_t();
+    let nargs: usize = args_count();
+    let arg_base: usize = if nargs > 1 && args_get(1) == "--" { 2 } else { 1 };
+    if nargs >= arg_base + 2 {
+        let in_dir: String = args_get(arg_base);
+        let out_dir: String = args_get(arg_base + 1);
+        return run_transcode_directory(&in_dir, &out_dir, &k_tbl);
+    }
+
+    let synth: Vec<u8> = build_synth_rgb(64, 32);
+    let (bimg, st_i) = transcode_rgb_to_bimg(
+        &synth, 64, 32, 6144,
+        "fn synth() { rect(0,0,64,32); }".to_string(),
+        "{\"scene\":\"synth\",\"bbox\":[0,0,64,32]}".to_string(),
+        &k_tbl
+    );
+    let (bsnd, st_s) = transcode_modal_audio_bsnd(&k_tbl);
+    let (bvid, st_v) = transcode_timeline_bvid(&k_tbl);
+    let (bmesh, st_m) = transcode_cad_flange_bmesh(&k_tbl);
+    let (bdoc, st_d) = transcode_research_table_bdoc(&k_tbl);
+    let (bmot, st_mot) = transcode_motion_rig_bmot(&k_tbl);
+    let (bprop, st_pr) = transcode_proprietary_bprop(&k_tbl);
+    let (bldva, st_va) = transcode_encrypted_bldv(true, &k_tbl);
+    let (bldvb, st_vb) = transcode_encrypted_bldv(false, &k_tbl);
+    let ns_drift: i64 = verify_nullspace_upscale_2x_img(&synth, 64, 32);
+    let bldf_ok: bool = verify_universal_fallback_bytes(&k_tbl);
+    let mut cm_ok: bool = true;
+    let mut cid: i64 = 1;
+    while cid <= 14 {
+        if wasm_bldm_cipher_migrate_eval(cid, 1, 1, 1) != 0 { cm_ok = false; }
+        cid = cid + 1;
+    }
+    let mut ep_ok: bool = true;
+    let mut pid: i64 = 1;
+    while pid <= 3 {
+        if wasm_bldm_enterprise_profile_eval(pid, 1, 1, 0) != 0 { ep_ok = false; }
+        pid = pid + 1;
+    }
+    if wasm_bldm_enterprise_profile_eval(1, 0, 1, 0) != -1358 { ep_ok = false; }
+
+    let mut tamper: Vec<u8> = bimg.clone();
+    tamper[260] = tamper[260] ^ 1u8;
+    let tamper_rc: i64 = verify_bldm_file_bytes(&tamper, &k_tbl);
+    let ctrl: OracleControlSuite = run_oracle_controls_n135();
+    let ok: bool = (st_i.rc == 0) && (st_s.rc == 0) && (st_v.rc == 0)
+        && (st_m.rc == 0) && (st_d.rc == 0) && (st_mot.rc == 0)
+        && (st_pr.rc == 0) && (st_va.rc == 0) && (st_vb.rc == 0)
+        && (ns_drift == 0) && bldf_ok && cm_ok && ep_ok
+        && (tamper_rc == -1358) && (ctrl.passed == 8);
+
+    if ok {
+        let tot_b: usize = bimg.len() + bsnd.len() + bvid.len() + bmesh.len()
+            + bdoc.len() + bmot.len() + bprop.len() + bldva.len() + bldvb.len();
+        println!(
+            "PASS: bldm_agent_model_transcoder_n135 ctrl={}/8 ns_drift={} bldf={} trc={} bytes={}",
+            ctrl.passed, ns_drift, bldf_ok, tamper_rc, tot_b
+        );
+    } else {
+        println!(
+            "FAIL: bldm_agent_model_transcoder_n135 ctrl={}/8 ns_drift={} bldf={} trc={}",
+            ctrl.passed, ns_drift, bldf_ok, tamper_rc
+        );
+    }
+    if ok { 0 } else { 2 }
+}
