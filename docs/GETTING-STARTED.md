@@ -1,7 +1,7 @@
 <!-- writing-profile: readme -->
 # Getting Started with Flywheel (Users and Developers)
 
-**Models Propose, Oracles Dispose.** Flywheel (`v2.2.0`, OSI-approved MIT License) is a local verification engine, OpenAI- and Anthropic-compatible AI gateway, permission-checked coding agent, and 33-package companion suite. Nothing self-warrants: every model output, tool invocation, and corpus row passes an independent check outside the actor that produced it and receives an offline-verifiable `MATCH`, `DRIFT`, or `UNVERIFIABLE` verdict.
+**Models Propose, Oracles Dispose.** Flywheel (`v2.3.0`, OSI-approved MIT License) is a local verification engine, OpenAI- and Anthropic-compatible AI gateway, permission-checked coding agent, and 33-package companion suite. Nothing self-warrants: every model output, tool invocation, and corpus row passes an independent check outside the actor that produced it and receives an offline-verifiable `MATCH`, `DRIFT`, or `UNVERIFIABLE` verdict.
 
 This walkthrough starts with plain-spoken setup for everyday users, operators, and writers, then moves into developer architecture, SDK wiring, custom authority contracts, Lean 4 proof emission, `durable_log_rag`, `Data Forge`, and local GPU model evaluation.
 

@@ -2,7 +2,7 @@
   "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
   "@type": "SoftwareSourceCode",
   "name": "Flywheel",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Model-neutral AI gateway, Rowan provider router, 31 consolidated epistemics and governance packages, Three-Plate (115/115 recall) and PUCT oracle verification harness, Data Forge (283.7k rows/s Merkle-sealed), accountable actuation pipeline, and offline-verifiable engine-receipt/1 ledger.",
   "license": "https://spdx.org/licenses/MIT.html",
   "codeRepository": "https://github.com/HarperZ9/flywheel",
@@ -29,7 +29,7 @@
     }
   ],
   "datePublished": "2026-11-15",
-  "dateModified": "2026-12-01",
+  "dateModified": "2026-12-02",
   "keywords": [
     "ai-agent",
     "ai-evaluation",

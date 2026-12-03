@@ -1,7 +1,7 @@
 <!-- writing-profile: readme -->
 # Domain Migration Guide and Peer-Comparison Benchmarks
 
-Flywheel (`v2.2.0`, OSI-approved MIT License, `33` standalone packages) replaces unverified agent chains, lossy RAG chunkers, cloud proxy routers, and soft LLM-judge wrappers with local capability gates, primary-source authority checks, deterministic BuildLang and Rust byte witnesses, and offline-verifiable `engine-receipt/1` trails.
+Flywheel (`v2.3.0`, OSI-approved MIT License, `33` standalone packages) replaces unverified agent chains, lossy RAG chunkers, cloud proxy routers, and soft LLM-judge wrappers with local capability gates, primary-source authority checks, deterministic BuildLang and Rust byte witnesses, and offline-verifiable `engine-receipt/1` trails.
 
 This guide provides five step-by-step domain migration playbooks followed by the full peer-comparison benchmark tables and their reproducible commands.
 
@@ -9,11 +9,11 @@ This guide provides five step-by-step domain migration playbooks followed by the
 
 ## Part 1: Step-by-Step Domain Migration Playbooks
 
-### 1. From LangChain, LangGraph, and Unverified Agent Wrappers to `Flywheel v2.2.0`
+### 1. From LangChain, LangGraph, and Unverified Agent Wrappers to `Flywheel v2.3.0`
 
 **What changes:** Typical agent wrappers pass tool schemas directly to a chat model, execute shell or HTTP calls without AST inspection, and rely on prompt instructions for safety. Flywheel separates proposal from disposal: `accountable-surface` gates every action default-deny (`ALLOW`, `DENY`, or `NEEDS_HUMAN`), the shell AST capability parser inspects commands before execution, `Three-Plate Oracle` traps `sorry`, `admit`, `assert True`, and secret leaks (`115/115` recall), and every step seals to an `engine-receipt/1` hash chain.
 
-| Legacy Pattern (LangChain or Custom Wrapper) | Flywheel `v2.2.0` Equivalent | Verification Gain |
+| Legacy Pattern (LangChain or Custom Wrapper) | Flywheel `v2.3.0` Equivalent | Verification Gain |
 | :-- | :-- | :-- |
 | `AgentExecutor` / `create_react_agent` with raw `subprocess` | `flywheel code` or `packages/relay` + shell AST capability gate | Quoted strings pass; command substitutions and unapproved egress block with structured reason returned to model |
 | Prompt-only "double check your math" self-critique | `flywheel check-output --contract <file> --lean <file> --verify-lean` | Independent authority lookup + optional Lean 4 kernel theorem (`HOLD` on mismatch, exit `1` or `3`) |
@@ -33,7 +33,7 @@ This guide provides five step-by-step domain migration playbooks followed by the
 
 **What changes:** Sliding-window chunkers and LLM conversation compactors rewrite source text into lossy summaries, erasing exact commit hashes, error codes, legal citations, and rare identifiers (`62.5%` Recall-at-1 on compaction survival). `harness/durable_log_rag` (`N76`/`N82`) stores append-only `256`-token RAW-RAG blocks sealed in a SHA-256 hash chain with deterministic entity, rare-identifier, and goal-graph indexing (`100.0%` Recall-at-1 across `8/8` multimodal items, `0` external runtime dependencies).
 
-| Legacy RAG Component | Flywheel `v2.2.0` Component | Verification Gain |
+| Legacy RAG Component | Flywheel `v2.3.0` Component | Verification Gain |
 | :-- | :-- | :-- |
 | External vector DB container + embedding API key | `harness/durable_log_rag` + `packages/mneme` (pure Python stdlib, MIT) | `100.0%` Recall-at-1 on exact identifiers after context compaction; zero network egress |
 | Unverified PDF/audio/video scrapers | `packages/gather` (`gather/deconstruct/`) | Deterministic local extraction of audio stems, LUFS, spectral metrics, video contact frames, and SHA-256 provenance |
@@ -126,8 +126,9 @@ python scripts/run_offline_benchmarks.py
 
 ### 2. Cross-Category Speed, Recall, and Capability Comparison
 
-| Benchmark Domain | Flywheel `v2.2.0` and BuildLang `v2.1.0` Stack | Competitor Baseline | Speedup or Accuracy Margin |
+| Benchmark Domain | Flywheel `v2.3.0` and BuildLang `v2.1.0` Stack | Competitor Baseline | Speedup or Accuracy Margin |
 | :-- | :-- | :-- | :-- |
+| **BuildAegis Security Shield** (`N139`, Native + WASM) | `49,153 B` Web scan in `96.0 us` p50 (`464.82 MB/s` native, `1.240 ms` WASM), `28/28` recall, `0/20` FP, `462.96M` WARDEN ticks/s, `31.9 us` offline Merkle + `ML-DSA-87` | 24-rule V8 RegExp WAF (`501.6 us` mean, `7.60 ms` p99); backtracking `^(?:a+)+$` stalls `447-1457 ms` at `24-26` chars | **`4.74x` faster mean / `37.5x` lower p99** + zero ReDoS (`docs/BUILDAEGIS_PROTECTIVE_WEB_IP_SPEC.md`) |
 | **Compaction-Survival Memory** (`durable_log_rag`) | `100.0%` Recall-at-1 (`8/8` across 6 modalities), `0` deps | Lossy LLM-summary RAG (`62.5%` Recall-at-1, `5/8`) | **`+37.5` pp Recall-at-1** + `4/4` tamper traps |
 | **Corpus Privacy and Secret Scan** (`Data Forge` `SIG-058`) | `283.7k` rows/s 6-stage Merkle-sealed pipeline | Multi-pass Python regex corpus scrubbers | **`> 150x` faster scan** + RFC Merkle proof |
 | **Three-Plate Verification Oracle** (`three_plate_oracle.py`) | `115/115` (`100%`) fault, secret-prefix, and formula recall | Single-pass LLM-as-a-judge and unchecked agent wrappers | **`100%` deterministic catch** on planted traps |
