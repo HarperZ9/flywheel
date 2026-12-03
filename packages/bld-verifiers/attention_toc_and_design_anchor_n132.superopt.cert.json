@@ -1,0 +1,226 @@
+{
+  "schema": "buildlang.superopt-cert/v1",
+  "target": "c",
+  "mir_before_sha256": "58ecab3373b4f45cef3f195cecffb0cfd89383cf8b7e3da217f5e08a3b2cd66a",
+  "mir_after_sha256": "7fd3f5eb6117e6a0b7be014883ed8b71def19b508afde0d2798f7026db1f7e39",
+  "functions_visited": 53,
+  "rewrites_applied": 5,
+  "total_cost_before": 12,
+  "total_cost_after": 1,
+  "verified": true,
+  "steps": [
+    {
+      "function": "classify_and_batch_beads",
+      "block_id": 7,
+      "stmt_index": 0,
+      "dest_local": 21,
+      "rule": "R9_INT_MUL_POW2_SHL",
+      "before": {
+        "BinOp": {
+          "op": "Mul",
+          "left": {
+            "Local": 7
+          },
+          "right": {
+            "Int": [
+              4,
+              {
+                "Int": [
+                  "I32",
+                  true
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "after": {
+        "BinOp": {
+          "op": "Shl",
+          "left": {
+            "Local": 7
+          },
+          "right": {
+            "Int": [
+              2,
+              {
+                "Int": [
+                  "I32",
+                  true
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "cost_before": 3,
+      "cost_after": 1,
+      "error_witness": {
+        "kind": "bit_exact"
+      }
+    },
+    {
+      "function": "palette_oklab_emd_q10",
+      "block_id": 4,
+      "stmt_index": 8,
+      "dest_local": 35,
+      "rule": "R29_REDUNDANT_LOAD_FOLD",
+      "before": {
+        "FieldLoad": {
+          "base": {
+            "Local": 0
+          },
+          "field_name": "w3"
+        }
+      },
+      "after": {
+        "ReuseLocal": {
+          "local": 27,
+          "equivalent": {
+            "FieldLoad": {
+              "base": {
+                "Local": 0
+              },
+              "field_name": "w3"
+            }
+          }
+        }
+      },
+      "cost_before": 2,
+      "cost_after": 0,
+      "error_witness": {
+        "kind": "bit_exact"
+      }
+    },
+    {
+      "function": "scan_css_text_single_pass",
+      "block_id": 48,
+      "stmt_index": 0,
+      "dest_local": 60,
+      "rule": "R29_REDUNDANT_LOAD_FOLD",
+      "before": {
+        "IndexLoad": {
+          "base": {
+            "Local": 7
+          },
+          "index": {
+            "Local": 14
+          }
+        }
+      },
+      "after": {
+        "ReuseLocal": {
+          "local": 57,
+          "equivalent": {
+            "IndexLoad": {
+              "base": {
+                "Local": 7
+              },
+              "index": {
+                "Local": 14
+              }
+            }
+          }
+        }
+      },
+      "cost_before": 3,
+      "cost_after": 0,
+      "error_witness": {
+        "kind": "bit_exact"
+      }
+    },
+    {
+      "function": "scan_css_text_single_pass",
+      "block_id": 54,
+      "stmt_index": 0,
+      "dest_local": 67,
+      "rule": "R29_REDUNDANT_LOAD_FOLD",
+      "before": {
+        "IndexLoad": {
+          "base": {
+            "Local": 7
+          },
+          "index": {
+            "Local": 14
+          }
+        }
+      },
+      "after": {
+        "ReuseLocal": {
+          "local": 64,
+          "equivalent": {
+            "IndexLoad": {
+              "base": {
+                "Local": 7
+              },
+              "index": {
+                "Local": 14
+              }
+            }
+          }
+        }
+      },
+      "cost_before": 3,
+      "cost_after": 0,
+      "error_witness": {
+        "kind": "bit_exact"
+      }
+    },
+    {
+      "function": "scan_css_text_single_pass",
+      "block_id": 82,
+      "stmt_index": 0,
+      "dest_local": 94,
+      "rule": "R28_PURE_CSE",
+      "before": {
+        "BinOp": {
+          "op": "Add",
+          "left": {
+            "Local": 14
+          },
+          "right": {
+            "Uint": [
+              16,
+              {
+                "Int": [
+                  "ISize",
+                  false
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "after": {
+        "ReuseLocal": {
+          "local": 92,
+          "equivalent": {
+            "BinOp": {
+              "op": "Add",
+              "left": {
+                "Local": 14
+              },
+              "right": {
+                "Uint": [
+                  16,
+                  {
+                    "Int": [
+                      "ISize",
+                      false
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "cost_before": 1,
+      "cost_after": 0,
+      "error_witness": {
+        "kind": "bit_exact"
+      }
+    }
+  ],
+  "cert_sha256": "80328b47073c90f4cc8d9ca4ba7923bc7ca97fb174d39987d1b5dea9fa04c15c"
+}
