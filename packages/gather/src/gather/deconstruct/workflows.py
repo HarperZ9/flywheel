@@ -9,7 +9,6 @@ from typing import Any
 from gather.deconstruct.audio_deconstruct import deconstruct_audio
 from gather.deconstruct.harrington_reconstruct import (
     build_harrington_channels,
-    harrington_reconstruct_workflow,
 )
 from gather.deconstruct.paper_deconstruct import deconstruct_paper
 from gather.deconstruct.video_media_deconstruct import (

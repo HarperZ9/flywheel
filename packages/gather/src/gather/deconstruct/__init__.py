@@ -3,15 +3,15 @@ from __future__ import annotations
 
 from gather.deconstruct.audio_deconstruct import AUDIO_SCHEMA, deconstruct_audio
 from gather.deconstruct.cmd import add_deconstruct_parser
-from gather.deconstruct.paper_deconstruct import PAPER_SCHEMA, deconstruct_paper
-from gather.deconstruct.video_media_deconstruct import (
-    MEDIA_SCHEMA,
-    deconstruct_artifact,
-)
 from gather.deconstruct.harrington_reconstruct import (
     HARRINGTON_SCHEMA,
     build_harrington_channels,
     harrington_reconstruct_workflow,
+)
+from gather.deconstruct.paper_deconstruct import PAPER_SCHEMA, deconstruct_paper
+from gather.deconstruct.video_media_deconstruct import (
+    MEDIA_SCHEMA,
+    deconstruct_artifact,
 )
 from gather.deconstruct.workflows import (
     civic_provenance_workflow,

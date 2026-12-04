@@ -25,7 +25,10 @@ from gather.deconstruct.video_media_deconstruct import (
     deconstruct_sidecar_post,
     probe_image_header,
 )
-from gather.engine_receipt import emit_gather_engine_receipt, verify_gather_engine_receipt
+from gather.engine_receipt import (
+    emit_gather_engine_receipt,
+    verify_gather_engine_receipt,
+)
 
 HARRINGTON_SCHEMA = "harrington-tri-channel/1"
 _AUDIO_EXT = {".wav", ".mp3", ".flac", ".ogg", ".m4a"}
