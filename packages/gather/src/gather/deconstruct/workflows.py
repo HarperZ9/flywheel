@@ -7,8 +7,13 @@ from pathlib import Path
 from typing import Any
 
 from gather.deconstruct.audio_deconstruct import deconstruct_audio
+from gather.deconstruct.harrington_reconstruct import (
+    build_harrington_channels,
+)
 from gather.deconstruct.paper_deconstruct import deconstruct_paper
 from gather.deconstruct.video_media_deconstruct import (
+    _VIDEO_EXT,
+    _probe_video,
     compute_motion_law_stats,
     deconstruct_sidecar_post,
     probe_image_header,
@@ -52,11 +57,14 @@ def media_to_distill_workflow(
         audio_doc = deconstruct_audio(path, out_dir=out_dir)
     elif ext in (".png", ".jpg", ".jpeg", ".bmp"):
         visual_doc = {"header": probe_image_header(path), "motion": compute_motion_law_stats([[0.5]])}
+    elif ext in _VIDEO_EXT:
+        visual_doc = _probe_video(path, out_dir)
     elif ext == ".md":
         sidecar_doc = deconstruct_sidecar_post(path)
     else:
         raise ValueError(f"media_to_distill_workflow does not support {path.suffix}")
 
+    harrington = build_harrington_channels(path, out_dir)
     recipe: dict[str, Any] = {
         "schema": "distill_recipe/1",
         "source_path": path.name,
@@ -68,6 +76,7 @@ def media_to_distill_workflow(
         "motion_energy": (visual_doc or {}).get("motion", {}).get("motion_energy_mean", 0.0),
         "stems": (audio_doc or {}).get("decomposition", {}).get("stems", {}),
         "sidecar_media_targets": (sidecar_doc or {}).get("media_targets", []),
+        "harrington_tri_channel": harrington,
     }
     recipe_path = _write_json(out_dir / "distill_recipe.json", recipe)
     artifacts = [path, recipe_path, *sorted(out_dir.glob("stem_*.wav"))]
