@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from gather.deconstruct.harrington_reconstruct import harrington_reconstruct_workflow
 from gather.deconstruct.video_media_deconstruct import deconstruct_artifact
 from gather.deconstruct.workflows import (
     civic_provenance_workflow,
@@ -27,6 +28,8 @@ def cmd_deconstruct(args: argparse.Namespace) -> int:
             result = media_to_distill_workflow(path, target_dir)
         elif wf == "research_to_verify":
             result = research_to_verify_workflow(path, target_dir)
+        elif wf == "harrington_reconstruct":
+            result = harrington_reconstruct_workflow(path, target_dir)
         else:
             result = civic_provenance_workflow(path, target_dir)
     if args.json:
@@ -47,7 +50,7 @@ def add_deconstruct_parser(sub: Any) -> None:
     p.add_argument(
         "--workflow",
         default="auto",
-        choices=["auto", "media_to_distill", "research_to_verify", "civic_provenance"],
+        choices=["auto", "media_to_distill", "research_to_verify", "civic_provenance", "harrington_reconstruct"],
         help="cohesive multimodal workflow runner (default: auto)",
     )
     p.add_argument("--json", action="store_true", help="emit full JSON output")

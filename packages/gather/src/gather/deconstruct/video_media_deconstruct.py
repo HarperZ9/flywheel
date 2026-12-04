@@ -259,6 +259,9 @@ def deconstruct_artifact(
     else:
         raise ValueError(f"unsupported artifact kind for {path.name}")
     manifest: dict[str, Any] = {"schema": MEDIA_SCHEMA, "artifact_kind": kind, "source_path": path.name, "payload": payload}
+    from gather.deconstruct.harrington_reconstruct import build_harrington_channels
+    with tempfile.TemporaryDirectory() as _htd:
+        manifest["harrington_tri_channel"] = build_harrington_channels(path, out_dir or Path(_htd))
     artifacts: list[Path] = [path]
     if out_dir is not None:
         mpath = out_dir / "media_deconstruction.json"
