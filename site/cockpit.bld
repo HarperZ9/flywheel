@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Zain Dana Harper.
+//
+// Flywheel Unified 34-Package Web Cockpit (100% pure BuildLang -> WebAssembly).
+// Renders all 34 packages (16 core lanes + 18 previously siloed packages),
+// live category filtering, BuildLang verifier registry, and Day/Ocean grounds.
+
+mod web_surface;
+
+static mut FILTER_CAT: i64 = 0; // 0=All, 1=Verification, 2=BuildLang, 3=Provenance, 4=Routing, 5=Memory, 6=Security, 7=Eval/Harness
+static mut THEME_DAY: bool = false;
+static mut SELECTED_PKG: i64 = 0;
+
+fn style_css() -> str {
+    "*{box-sizing:border-box}html,body{margin:0;min-height:100vh;font-family:'Hanken Grotesk',system-ui,sans-serif;background:#0b1926;color:#ece5d6}" +
+    "html[data-theme='day'],html[data-theme='day'] body{background:#f6f3ec;color:#16130f}" +
+    ".wrap{max-width:1180px;margin:0 auto;padding:24px 20px}" +
+    ".top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(236,229,214,0.18);padding-bottom:14px;margin-bottom:18px}" +
+    "html[data-theme='day'] .top{border-bottom-color:rgba(22,19,15,0.18)}" +
+    "h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-0.02em}" +
+    ".sub{font-size:13px;opacity:0.78;margin-top:4px}" +
+    ".bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}" +
+    "button{background:transparent;color:inherit;border:1px solid rgba(236,229,214,0.28);padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}" +
+    "button:hover,button.on{border-color:#d8a448;color:#d8a448}" +
+    "html[data-theme='day'] button{border-color:rgba(22,19,15,0.28)}" +
+    "table{width:100%;border-collapse:collapse;font-size:13px}" +
+    "th,td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(236,229,214,0.12)}" +
+    "html[data-theme='day'] th,html[data-theme='day'] td{border-bottom-color:rgba(22,19,15,0.12)}" +
+    "th{font-weight:600;opacity:0.75}" +
+    ".mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}" +
+    ".ok{color:#5bd19c}html[data-theme='day'] .ok{color:#1b6e4a}"
+}
+
+fn row_html(id: str, cat_id: i64, cat_name: str, role: str, surface: str) -> str {
+    if FILTER_CAT != 0 && FILTER_CAT != cat_id {
+        return "";
+    }
+    "<tr><td class='mono'>" + id + "</td><td>" + cat_name + "</td><td>" + role + "</td><td class='mono ok'>" + surface + "</td></tr>"
+}
+
+fn render_table() -> str {
+    let mut r: str = "";
+    // 16 Core Lanes
+    r = r + row_html("accountable-surface", 1, "Verification", "Accountable tool and receipt boundary", "Tools & Audit");
+    r = r + row_html("articulate", 7, "Writing", "Register-adaptive prose checker and voice workbench", "Lint");
+    r = r + row_html("bulletin", 5, "Media", "Bulletin media capture and synthesis", "Feeds");
+    r = r + row_html("canon", 3, "Governance", "Canonical rule and citation anchor", "Registry");
+    r = r + row_html("chorus", 4, "Routing", "Multi-model panel comparison and consensus", "Compare");
+    r = r + row_html("crucible", 1, "Verification", "Adversarial test harness and planted controls", "Eval");
+    r = r + row_html("discover", 5, "Search", "Cross-corpus signal and capability discovery", "Registry");
+    r = r + row_html("emet", 1, "Verification", "Truth-bound claim auditing and fact receipts", "Audit");
+    r = r + row_html("forum", 4, "Routing", "Structured deliberation and gate routing", "Forum");
+    r = r + row_html("gather", 5, "Ingestion", "Deterministic web, paper, and video deconstruction", "Browser");
+    r = r + row_html("index", 5, "Memory", "Graph, focus, and router indexing", "Graph");
+    r = r + row_html("learn", 7, "Tutoring", "Mastery tracking and proof lessons", "Academy");
+    r = r + row_html("mneme", 5, "Memory", "Long-term cross-session recall store", "Memory");
+    r = r + row_html("plexus", 4, "Routing", "Pipeline wiring and dependency planner", "Plan");
+    r = r + row_html("relay", 4, "Models", "Local model orchestration and run sessions", "Endpoints");
+    r = r + row_html("service-desk-incident-env", 7, "Evaluation", "Incident-response simulation benchmark", "Eval");
+    // 18 Previously Siloed Packages (now wired)
+    r = r + row_html("accountable-engine", 1, "Verification", "Core accountability execution engine", "Registry");
+    r = r + row_html("agent-hook-pack", 7, "Harness", "Pre/post tool policy hook bundle", "Registry");
+    r = r + row_html("agent-routing-kit", 4, "Routing", "Deterministic capability router", "Registry");
+    r = r + row_html("behavior-transform.io", 7, "Evaluation", "Behavioral transformation and drift probes", "Registry");
+    r = r + row_html("bld-verifiers", 2, "BuildLang", "Pure BuildLang certified verification kernels", "Registry");
+    r = r + row_html("coherence-membrane", 3, "Governance", "Cross-surface coherence boundary filter", "Registry");
+    r = r + row_html("context-curator-lite", 5, "Memory", "Lightweight context pruning and packing", "Registry");
+    r = r + row_html("flywheel-bld-oracle", 2, "BuildLang", "BuildLang native oracle and receipt verifier", "Registry");
+    r = r + row_html("model-provenance-validator", 3, "Provenance", "Model weight and manifest provenance check", "Registry");
+    r = r + row_html("phantom", 6, "Security", "Containment and isolation probe suite", "Registry");
+    r = r + row_html("proof-surface", 3, "Provenance", "Machine-checkable proof surface emitter", "Registry");
+    r = r + row_html("proof-surface-report", 3, "Provenance", "Proof surface HTML/JSON report builder", "Registry");
+    r = r + row_html("public-surface-sweeper", 6, "Security", "Public release privacy and path sweeper", "Registry");
+    r = r + row_html("repo-proof-index", 3, "Provenance", "Repository-wide proof and receipt index", "Registry");
+    r = r + row_html("seal-watch", 3, "Provenance", "Continuous SHA-256 seal drift monitor", "Registry");
+    r = r + row_html("secret-redact-io", 6, "Security", "Deterministic secret and PII redaction IO", "Registry");
+    r = r + row_html("terminal-state-fixtures", 7, "Evaluation", "324 terminal-state verification fixtures", "Registry");
+    r = r + row_html("workflow-harness-lite", 7, "Harness", "Minimal zero-dependency workflow runner", "Registry");
+    r
+}
+
+fn refresh() -> i64 ~ Foreign {
+    let _tb: i64 = dom_html("pkg-rows", render_table());
+    0
+}
+
+pub fn on_filter(tag: i64) -> i64 ~ Foreign {
+    if tag == 99 {
+        THEME_DAY = !THEME_DAY;
+        let _a: i64 = dom_attr("root", "data-theme", if THEME_DAY { "day" } else { "ocean" });
+        return 0;
+    }
+    FILTER_CAT = tag;
+    refresh()
+}
+
+fn main() ~ Console + Foreign {
+    let _st: i64 = dom_text("bld-style", style_css());
+    let html: str = "<div class='wrap'>" +
+        "<header class='top'>" +
+          "<div><h1>Flywheel Unified Cockpit (v2.4.0)</h1><div class='sub'>34 of 34 packages wired in BuildLang WebAssembly with zero siloed modules</div></div>" +
+          "<button id='btn-theme'>Day Ground</button>" +
+        "</header>" +
+        "<div class='bar'>" +
+          "<button id='f0'>All (34)</button>" +
+          "<button id='f1'>Verification</button>" +
+          "<button id='f2'>BuildLang</button>" +
+          "<button id='f3'>Provenance & Governance</button>" +
+          "<button id='f4'>Routing & Models</button>" +
+          "<button id='f5'>Memory & Ingestion</button>" +
+          "<button id='f6'>Security</button>" +
+          "<button id='f7'>Eval, Writing & Harness</button>" +
+        "</div>" +
+        "<table><thead><tr><th>Package</th><th>Category</th><th>Role</th><th>GUI Surface</th></tr></thead><tbody id='pkg-rows'></tbody></table>" +
+        "</div>";
+    let _ap: i64 = dom_html("app", html);
+    let _e0: i64 = dom_on("f0", "click", "on_filter", 0);
+    let _e1: i64 = dom_on("f1", "click", "on_filter", 1);
+    let _e2: i64 = dom_on("f2", "click", "on_filter", 2);
+    let _e3: i64 = dom_on("f3", "click", "on_filter", 3);
+    let _e4: i64 = dom_on("f4", "click", "on_filter", 4);
+    let _e5: i64 = dom_on("f5", "click", "on_filter", 5);
+    let _e6: i64 = dom_on("f6", "click", "on_filter", 6);
+    let _e7: i64 = dom_on("f7", "click", "on_filter", 7);
+    let _et: i64 = dom_on("btn-theme", "click", "on_filter", 99);
+    let _rf: i64 = refresh();
+    println("flywheel_cockpit_wasm_ready packages=34");
+}

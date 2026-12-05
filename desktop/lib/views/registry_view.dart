@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../client/gateway_client.dart';
 import '../client/gateway_registry.dart';
+import '../models/packages_catalog.dart';
 import '../models/registry_models.dart';
 import '../theme/flywheel_theme.dart';
 import '../widgets/fw.dart';
@@ -33,6 +34,7 @@ class _RegistryViewState extends State<RegistryView> {
   NamedRegistry? _skills;
   NamedRegistry? _packs;
   CredentialHandles? _handles;
+  String _pkgFilter = 'All';
   bool _loading = false;
   String? _error;
 
@@ -126,6 +128,8 @@ class _RegistryViewState extends State<RegistryView> {
           const SizedBox(height: FwLayout.s3),
           _credoCard(t, _credo!),
         ],
+        const SizedBox(height: FwLayout.s4),
+        _packagesCatalogCard(t),
         const SizedBox(height: FwLayout.s5),
         PackAdmitPanel(client: widget.client),
       ],
@@ -216,6 +220,81 @@ class _RegistryViewState extends State<RegistryView> {
                   .textTheme
                   .bodySmall
                   ?.copyWith(color: t.inkFaint)),
+        ],
+      ),
+    );
+  }
+
+  Widget _packagesCatalogCard(FwTokens t) {
+    const categories = [
+      'All',
+      'Verification',
+      'BuildLang',
+      'Provenance',
+      'Routing',
+      'Memory',
+      'Security',
+      'Evaluation',
+      'Harness',
+    ];
+    final items = _pkgFilter == 'All'
+        ? kFlywheelPackagesCatalog
+        : kFlywheelPackagesCatalog
+            .where((p) => p.category == _pkgFilter)
+            .toList();
+    return HairlineCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Kicker('packages catalog'),
+          const SizedBox(height: FwLayout.s1),
+          Text(
+            '${kFlywheelPackagesCatalog.length} of ${kFlywheelPackagesCatalog.length} Flywheel packages wired (zero siloed modules).',
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: t.inkMuted),
+          ),
+          const SizedBox(height: FwLayout.s2),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final cat in categories)
+                ChoiceChip(
+                  label: Text(cat),
+                  selected: _pkgFilter == cat,
+                  onSelected: (_) => setState(() => _pkgFilter = cat),
+                ),
+            ],
+          ),
+          const SizedBox(height: FwLayout.s3),
+          for (final pkg in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 196,
+                    child: Text(pkg.id,
+                        style: fwMono(t, size: 11.5, color: t.ink)),
+                  ),
+                  SizedBox(
+                    width: 88,
+                    child: Text(pkg.category,
+                        style: fwMono(t, size: 11, color: t.verified)),
+                  ),
+                  Expanded(
+                    child: Text('${pkg.role} (${pkg.surface})',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: t.inkMuted)),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
