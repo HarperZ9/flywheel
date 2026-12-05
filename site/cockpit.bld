@@ -98,7 +98,7 @@ fn main() ~ Console + Foreign {
     let _st: i64 = dom_text("bld-style", style_css());
     let html: str = "<div class='wrap'>" +
         "<header class='top'>" +
-          "<div><h1>Flywheel Unified Cockpit (v2.4.0)</h1><div class='sub'>34 of 34 packages wired in BuildLang WebAssembly with zero siloed modules</div></div>" +
+          "<div><h1>Flywheel Unified Cockpit (v2.5.0)</h1><div class='sub'>34 of 34 packages wired in pure BuildLang WebAssembly + Native CLI, bridged to BuildLang v2.10.0, Superframe v2.4.0 Viewport, and RAW DX12 v7.8.1</div></div>" +
           "<button id='btn-theme'>Day Ground</button>" +
         "</header>" +
         "<div class='bar'>" +
