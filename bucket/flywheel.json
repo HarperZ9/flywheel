@@ -1,11 +1,11 @@
 {
-    "version": "2.2.0",
+    "version": "2.3.0",
     "description": "Run any model, keep a receipt you can recheck offline.",
     "homepage": "https://github.com/HarperZ9/flywheel",
     "license": "MIT",
     "depends": "python",
-    "url": "https://files.pythonhosted.org/packages/py3/f/flywheel-verify/flywheel_verify-2.2.0-py3-none-any.whl",
-    "hash": "3e7e090f7338b2e5024578991a4c02d6e641567f877ae02fcb61678d93ed4e00",
+    "url": "https://files.pythonhosted.org/packages/py3/f/flywheel-verify/flywheel_verify-2.3.0-py3-none-any.whl",
+    "hash": "633d1dff7961de84cf8d536ee54425fb6cffd11369438d6e12fffac14856b7a4",
     "installer": {
         "script": [
             "$py = \"$(appdir 'python' $global)\\current\\python.exe\"",
