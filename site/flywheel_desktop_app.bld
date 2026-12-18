@@ -1,24 +1,32 @@
 // SPDX-FileCopyrightText: 2026 Zain Dana Harper
 // SPDX-License-Identifier: MIT
-// Pure BuildLang Standalone Windows Desktop Application for Flywheel v2.5.0.
-// Zero Flutter, zero Dart, zero Node.js, zero Python.
-// Compile: buildc flywheel_desktop_app.bld -O 3 -o Flywheel-Desktop.exe
+// Pure BuildLang Cross-Platform Desktop Application for Flywheel v2.5.0 Unified Cockpit.
+// Zero Node.js, zero Python.
+// Compile: buildc site/flywheel_desktop_app.bld -O 3 -o Flywheel-Desktop
 
-extern "C" source "C:/dev/tools/interop/bld/bl_desktop_app_host.c" {
-    fn bl_run_desktop_app(root_dir: String, default_file: String, port: i64, auto_open: i64) -> i64;
+extern "C" source "bl_desktop_app_host.c" {
+    fn bl_run_desktop_app(root_dir: &str, default_file: &str, port: i64, auto_open: i64) -> i64;
 }
 
 fn main() ~ Console + Environment + Process + Foreign {
     let mut auto_open: i64 = 1;
-    let mut port: i64 = 8744;
-    if args_count() > 1 && args_get(1) == "--headless" {
-        auto_open = 0;
+    let mut port: i64 = 8745;
+    if args_count() > 1 {
+        let flag: String = args_get(1);
+        if flag == "--headless" {
+            auto_open = 0;
+        } else if flag == "--self-test" {
+            auto_open = -1;
+        } else if flag == "--probe" {
+            println("FLYWHEEL_DESKTOP_APP_BLD ready port={} root=site", port);
+            process_exit(0);
+        }
     }
     if args_count() > 2 && args_get(2) == "--probe" {
-        println("FLYWHEEL_DESKTOP_APP_BLD ready port={} root=C:/dev/public/flywheel/site", port);
+        println("FLYWHEEL_DESKTOP_APP_BLD ready port={} root=site", port);
         process_exit(0);
     }
-    println("Starting Flywheel Desktop (Pure BuildLang Native App) on http://127.0.0.1:{}/", port);
-    let rc: i64 = bl_run_desktop_app("C:/dev/public/flywheel/site".to_string(), "cockpit.html".to_string(), port, auto_open);
+    println("Starting Flywheel Desktop (Pure BuildLang Native App) on port {} (cockpit.html)", port);
+    let rc: i64 = bl_run_desktop_app("site", "cockpit.html", port, auto_open);
     process_exit(rc);
 }
