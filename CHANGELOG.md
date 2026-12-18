@@ -5,6 +5,10 @@ lists the changes in each release with the pull request that made them.
 
 ## Unreleased
 
+## 2.5.0 (2026-12-18)
+
+Wires all 34 Flywheel packages into the Desktop Registry and pure BuildLang WebAssembly Unified Cockpit (`site/cockpit.bld`, `packages/bld-verifiers/flywheel_unified_module_gate_w113.bld`), adds the native BuildLang CLI (`packages/flywheel-bld-oracle/flywheel_cli.bld`) and cross-platform native C11 desktop host (`site/flywheel_desktop_app.bld`, `site/bl_desktop_app_host.c`), synchronizes `Formula/flywheel.rb` and `bucket/flywheel.json` to PyPI `flywheel-verify` `2.3.0`, and aligns all monorepo version manifests on `2.5.0` (`2.5.0+46`).
+
 ## 2.3.0 (2026-12-02)
 
 Flywheel 2.3.0 adds the BuildAegis N139 defensive endpoint, zero-ReDoS web security, and clean-room IP provenance engine in pure BuildLang (`packages/bld-verifiers/buildaegis_protective_web_ip_n139.bld` + `buildlang.superopt-cert/v1`), synchronizes `Formula/flywheel.rb` and `bucket/flywheel.json` to PyPI `2.2.0`, and aligns the engine wheel and desktop manifest on `2.3.0` (`2.3.0+44`).
