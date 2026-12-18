@@ -4,7 +4,7 @@
 
 # flywheel
 
-**Models Propose, Oracles Dispose.** When generation costs almost nothing and verification stays expensive, unverified fluency crowds out truth. Nothing self-warrants: a claim earns standing only when an independent check outside the actor that produced it runs against the deciding source and stamps `MATCH`, `DRIFT`, or `UNVERIFIABLE`. Flywheel (`v2.3.0`, licensed under the OSI-approved MIT License) makes checking cheaper than lying across every hosted or local model on your own machine.
+**Models Propose, Oracles Dispose.** When generation costs almost nothing and verification stays expensive, unverified fluency crowds out truth. Nothing self-warrants: a claim earns standing only when an independent check outside the actor that produced it runs against the deciding source and stamps `MATCH`, `DRIFT`, or `UNVERIFIABLE`. Flywheel (`v2.5.0`, licensed under the OSI-approved MIT License) makes checking cheaper than lying across every hosted or local model on your own machine.
 
 Put any frontier or local model behind one localhost OpenAI- and Anthropic-compatible gateway, gate every shell and tool request before it executes, verify values in an answer against primary authorities (`flywheel check-output`, with optional Lean 4 theorem emission), and seal every action onto an offline-verifiable `engine-receipt/1` ledger (`8.79 ms` per witnessed action, `21.5 us` offline recheck). The repository unites the zero-dependency Python stdlib harness with 33 standalone companion packages (`gather v2.6.0`, `crucible`, `emet` 4-language `#![forbid(unsafe_code)]`, `accountable-surface`, `plexus`, `mneme`, `canon`, `forum`, `index`, `relay`, `articulate v0.19.1`, `chorus`, `learn`, `bulletin`, `library`, `coherence-membrane`, `proof-surface`, `model-provenance-validator`, `repo-proof-index`, and BuildLang-native WASM oracles), the `115/115` Three-Plate Verification Oracle, `durable_log_rag` (`100.0%` Recall-at-1), the 6-stage `Data Forge` (`283.7k` rows/s Merkle-sealed corpus pipeline), `pqc_security_oracle` (`N86`), and the local RTX 4090 and Colab `plexus` RLVR model forge backed by self-hosted BuildLang v2.1.0 (`0` open language gaps, `117` certified omniverse kernels, `274+` built author ideas, `N98` and `N104` `HyperSym-SDM` at `1.799` BPB CPU-only, and `N97` Fused GPU Ozaki-II at `8.29x` RTX 4090 FP64).
 
@@ -25,7 +25,7 @@ irm https://raw.githubusercontent.com/HarperZ9/flywheel/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/HarperZ9/flywheel/main/install.sh | sh
 ```
 
-[![version: 2.3.0](https://img.shields.io/badge/version-2.3.0-e6e1d6?style=flat-square&labelColor=1a1712)](https://pypi.org/project/flywheel-verify/)
+[![version: 2.5.0](https://img.shields.io/badge/version-2.5.0-e6e1d6?style=flat-square&labelColor=1a1712)](https://pypi.org/project/flywheel-verify/)
 [![CI](https://github.com/HarperZ9/flywheel/actions/workflows/ci.yml/badge.svg)](https://github.com/HarperZ9/flywheel/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-e6e1d6?style=flat-square&labelColor=1a1712)](https://github.com/HarperZ9/flywheel/blob/main/LICENSE)
 ![python 3.11+](https://img.shields.io/badge/python-3.11%2B-e6e1d6?style=flat-square&labelColor=1a1712)
