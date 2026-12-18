@@ -11,8 +11,8 @@ class Flywheel < Formula
 
   desc "Run any model, keep a receipt you can recheck offline"
   homepage "https://github.com/HarperZ9/flywheel"
-  url "https://files.pythonhosted.org/packages/3b/9b/105d5f1488318f575a7e85c0a9597b451193d85d64d9a0129e0192f7b930/flywheel_verify-2.2.0.tar.gz"
-  sha256 "167441b9634685abd3959a265e071e1048ceef024f7946419c8225ef978b3092"
+  url "https://files.pythonhosted.org/packages/67/4f/9e6e059144110ac0664c531b58c97b034dc0922a0f10dbc0395589d8c6d9/flywheel_verify-2.3.0.tar.gz"
+  sha256 "116b45b844a65a6f4b9d16527f15d975c95310b5c0917087578346988b8d3eba"
   license "MIT"
 
   depends_on "python@3.13"
